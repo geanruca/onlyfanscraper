@@ -10,11 +10,11 @@ class ProfileSeeder extends Seeder
 {
     public function run() : void
     {
-        //took some random profiles for now, I'll adding a client to get profiles at the end
+        // Seed profiles to serve as entry points for discovery
+        // Mix of string and numeric usernames for comprehensive discovery
         $usernames = [
             'nitatv',
             'oftv',
-            'paigeuncaged',
         ];
 
         foreach ($usernames as $username) {

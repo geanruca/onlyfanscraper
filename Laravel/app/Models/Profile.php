@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Laravel\Scout\Searchable;
 
@@ -17,23 +18,11 @@ use Laravel\Scout\Searchable;
  */
 class Profile extends Model
 {
+    use HasFactory;
     use HasUuids;
     use Searchable;
 
-    // Eloquent properties (initialized by Laravel)
-    public ?string $username = null;
-    public ?string $name = null;
-    public ?string $bio = null;
-    public ?int $likes = null;
-    public ?int $followers = null;
-    public ?int $posts = null;
-    public ?bool $verified = null;
-    public ?bool $is_public = null;
-    public ?bool $is_private = null;
-    public ?string $page_title = null;
-    public ?string $meta_description = null;
-    public ?string $scraped_at = null;
-    public ?string $method = null;
+    // Model properties are handled by Laravel's Eloquent automatically
 
     protected $fillable = [
         'username',

@@ -19,7 +19,8 @@
         "phpstan/phpstan": "^2.0",
         "nesbot/carbon": "^3.10",
         "chrome-php/chrome": "^1.14",
-        "brianium/paratest": "^7.8"
+        "brianium/paratest": "^7.8",
+        "laravel/tinker": "^2.10"
     },
     "autoload": {
         "psr-4": {
@@ -71,8 +72,8 @@
         "format": "./vendor/bin/php-cs-fixer fix --allow-risky=yes",
         "modelsp": "php artisan ide-helper:models --dir='app' -W",
         "coverage-report": "php vendor/bin/phpunit --coverage-clover=coverage.xml",
-        "scrape-onlyfans": "php bin/scrape-onlyfans",
-        "scrape-to-get-profiles": "php bin/scrape-to-get-profiles"
+        "scrape-onlyfans": "php ../bin/scrape-onlyfans",
+        "scrape-to-get-profiles": "php ../bin/scrape-to-get-profiles"
     },
     "minimum-stability": "stable",
     "prefer-stable": true

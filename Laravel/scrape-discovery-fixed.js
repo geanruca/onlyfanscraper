@@ -68,7 +68,21 @@ const { chromium } = require("playwright");
             "--disable-notifications",
             "--disable-permissions-api",
             "--disable-session-crashed-bubble",
-            "--disable-infobars"
+            "--disable-infobars",
+            // Enhanced anti-detection for Cloudflare bypass
+            "--disable-blink-features=AutomationControlled",
+            "--disable-component-extensions-with-background-pages",
+            "--disable-ipc-flooding-protection",
+            "--disable-renderer-backgrounding",
+            "--disable-backgrounding-occluded-windows",
+            "--disable-features=TranslateUI",
+            "--disable-features=BlinkGenPropertyTrees",
+            "--no-default-browser-check",
+            "--no-first-run",
+            "--disable-default-apps",
+            "--disable-infobars",
+            "--disable-features=VizDisplayCompositor",
+            "--user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         ]
     });
 
@@ -76,7 +90,7 @@ const { chromium } = require("playwright");
     const profiles = [];
 
     try {
-        // Create context with anti-bot settings
+        // Create context with enhanced anti-bot settings
         const contextConfig = {
             userAgent: randomUserAgent,
             viewport: { width: 1920, height: 1080 },
@@ -87,6 +101,21 @@ const { chromium } = require("playwright");
             timezoneId: 'America/New_York',
             permissions: [],
             geolocation: undefined,
+            // Additional stealth options
+            bypassCSP: true,
+            ignoreHTTPSErrors: true,
+            extraHTTPHeaders: {
+                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+                'Accept-Language': 'en-US,en;q=0.9',
+                'Accept-Encoding': 'gzip, deflate, br',
+                'DNT': '1',
+                'Connection': 'keep-alive',
+                'Upgrade-Insecure-Requests': '1',
+                'Sec-Fetch-Dest': 'document',
+                'Sec-Fetch-Mode': 'navigate',
+                'Sec-Fetch-Site': 'none',
+                'Cache-Control': 'max-age=0'
+            }
         };
 
         // Add proxy if available
@@ -168,14 +197,44 @@ const { chromium } = require("playwright");
         console.log(`🤖 Using User-Agent: ${randomUserAgent}`);
 
         // Navigate to OnlyFans homepage first to establish session
+        console.log("🌐 Establishing session with OnlyFans...");
+
+        // First, try to navigate with longer timeout to handle Cloudflare
         await page.goto("https://onlyfans.com", {
             waitUntil: "domcontentloaded",
-            timeout: 30000
+            timeout: 60000 // Increased to 60 seconds for Cloudflare
         });
 
+        // Wait for potential Cloudflare challenge to complete
+        console.log("⏳ Waiting for Cloudflare challenge (if any)...");
+        await page.waitForTimeout(5000); // Wait 5 seconds for challenge
+
+        // Check if we're still on Cloudflare challenge page
+        const currentUrl = page.url();
+        const pageTitle = await page.title();
+
+        if (pageTitle.toLowerCase().includes('cloudflare') ||
+            pageTitle.toLowerCase().includes('verification') ||
+            currentUrl.includes('challenge') ||
+            currentUrl.includes('__cf_chl')) {
+
+            console.log("🚫 Cloudflare challenge detected. Waiting longer...");
+            await page.waitForTimeout(10000); // Wait additional 10 seconds
+
+            // Try to interact with the page to complete challenge
+            try {
+                await page.mouse.move(100, 100);
+                await page.waitForTimeout(2000);
+                await page.mouse.click(100, 100);
+                await page.waitForTimeout(5000);
+            } catch (e) {
+                console.log("⚠️ Could not interact with challenge page");
+            }
+        }
+
         // Add random delay to simulate human behavior
-        const initialDelay = Math.random() * 3000 + 2000; // 2-5 seconds
-        console.log(`⏳ Initial delay: ${Math.round(initialDelay)}ms`);
+        const initialDelay = Math.random() * 4000 + 3000; // 3-7 seconds
+        console.log(`⏳ Human-like delay: ${Math.round(initialDelay)}ms`);
         await page.waitForTimeout(initialDelay);
 
         // Check for Cloudflare or bot detection
@@ -226,8 +285,8 @@ const { chromium } = require("playwright");
             timeout: 30000
         });
 
-        // Wait for content to load with human-like timing
-        const contentDelay = Math.random() * 4000 + 3000; // 3-7 seconds
+        // Wait for content to load with optimized timing
+        const contentDelay = Math.random() * 2000 + 1500; // Reduced from 3-7s to 1.5-3.5s
         console.log(`⏳ Content loading delay: ${Math.round(contentDelay)}ms`);
         await page.waitForTimeout(contentDelay);
 
@@ -264,13 +323,13 @@ const { chromium } = require("playwright");
         }
 
         let scrollAttempts = 0;
-        const maxScrollAttempts = 10;
+        const maxScrollAttempts = 15; // Increased from 10 to 15
         let previousProfileCount = 0;
 
         console.log("🔍 Starting profile discovery...");
 
         // Scroll and collect profiles
-        while (profiles.length < 20 && scrollAttempts < maxScrollAttempts) {
+        while (profiles.length < 50 && scrollAttempts < maxScrollAttempts) { // Increased target from 20 to 50
             try {
             // Extract current profiles with improved selectors
             const currentProfiles = await page.evaluate(() => {
@@ -398,7 +457,7 @@ const { chromium } = require("playwright");
                 });
 
                 // Wait for new content to load
-                await page.waitForTimeout(3000);
+                await page.waitForTimeout(1500); // Reduced from 3000ms to 1500ms
 
                 scrollAttempts++;
 
@@ -455,10 +514,10 @@ const { chromium } = require("playwright");
             }
         }
 
-        // Remove duplicates and limit to reasonable number
-        const uniqueProfiles = [...new Set(profiles)].slice(0, 20);
+            // Remove duplicates and limit to reasonable number
+            const uniqueProfiles = [...new Set(profiles)].slice(0, 50); // Increased from 20 to 50
 
-        console.log(`✅ Discovery complete! Found ${uniqueProfiles.length} unique profiles`);
+            console.log(`✅ Discovery complete! Found ${uniqueProfiles.length} unique profiles`);
 
         // Output result with anti-bot status
         const result = {
