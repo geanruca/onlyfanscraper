@@ -1,0 +1,168 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+
+// Ensure we are running from project root/bin
+require __DIR__ . '/../vendor/autoload.php';
+
+$app = require __DIR__ . '/../bootstrap/app.php';
+
+// Bootstrap Laravel to load env, config, and providers
+/** @var ConsoleKernel $kernel */
+$kernel = $app->make(ConsoleKernel::class);
+$kernel->bootstrap();
+
+function print_usage(): void
+{
+    $usage = <<<TXT
+OnlyFans profile scraper (with RoundProxies techniques)
+
+Usage:
+  bin/scrape-onlyfans <username> [--html=<file>] [--json]
+
+Options:
+  --html=<file>   Parse provided HTML file instead of performing an HTTP request
+  --json          Output JSON instead of human-readable text
+  -h, --help      Show this help message
+
+Examples:
+  bin/scrape-onlyfans oftv
+  bin/scrape-onlyfans nitatv --json
+  bin/scrape-onlyfans demoaccount --html=tests/E2E/Samples/oftv.html --json
+
+Note: Requires fresh session cookies for real requests.
+See COOKIE_EXTRACTION_GUIDE.md for cookie setup instructions.
+TXT;
+    fwrite(STDERR, $usage . PHP_EOL);
+}
+
+$args = $argv;
+array_shift($args); // remove script name
+
+$username = null;
+$htmlPath = null;
+$jsonOut = false;
+
+foreach ($args as $arg) {
+    if ($arg === '-h' || $arg === '--help') {
+        print_usage();
+        exit(0);
+    }
+    if (str_starts_with($arg, '--html=')) {
+        $htmlPath = substr($arg, 7);
+        continue;
+    }
+    if ($arg === '--json') {
+        $jsonOut = true;
+        continue;
+    }
+    if ($username === null) {
+        $username = $arg;
+        continue;
+    }
+}
+
+if (!$username) {
+    fwrite(STDERR, "Error: Missing <username> argument\n\n");
+    print_usage();
+    exit(1);
+}
+
+$html = null;
+if ($htmlPath !== null) {
+    if (!is_file($htmlPath)) {
+        fwrite(STDERR, "Error: HTML file not found: {$htmlPath}\n");
+        exit(2);
+    }
+    $html = (string) file_get_contents($htmlPath);
+}
+
+/** @var \App\Modules\Scraper\Contracts\OnlyFansScraperInterface $scraper */
+$scraper = $app->make(\App\Modules\Scraper\Contracts\OnlyFansScraperInterface::class);
+
+$result = $scraper->scrapeProfile($username, $html);
+
+// Check if we got empty results (likely blocked by Cloudflare)
+$isEmpty = empty($result['name']) && empty($result['bio']) && $result['likes'] === 0 && $result['followers'] === 0;
+
+// Store the result in database if we have valid data and not in testing environment
+if (!$isEmpty && !$app->environment('testing')) {
+    try {
+        $profile = \App\Models\Profile::updateOrCreate(
+            ['username' => $result['username']],
+            [
+                'name' => $result['name'] ?? null,
+                'bio' => $result['bio'] ?? null,
+                'likes' => $result['likes'] ?? 0,
+                'followers' => $result['followers'] ?? 0,
+                'posts' => $result['posts'] ?? 0,
+                'verified' => $result['verified'] ?? false,
+                'is_public' => $result['is_public'] ?? true,
+                'is_private' => $result['is_private'] ?? false,
+                'page_title' => $result['page_title'] ?? null,
+                'meta_description' => $result['meta_description'] ?? null,
+                'scraped_at' => $result['scraped_at'] ?? now(),
+                'method' => $result['method'] ?? 'unknown',
+            ]
+        );
+        
+        if ($profile->wasRecentlyCreated) {
+            echo "✅ Profile data saved to database (new record)\n";
+        } else {
+            echo "✅ Profile data updated in database (existing record)\n";
+        }
+    } catch (\Exception $e) {
+        echo "⚠️  Warning: Failed to save to database: " . $e->getMessage() . "\n";
+    }
+}
+
+if ($isEmpty && $html === null) {
+    // Real HTTP request failed, provide helpful message
+    $message = [
+        'username' => $result['username'],
+        'name' => $result['name'],
+        'bio' => $result['bio'],
+        'likes' => $result['likes'],
+        'followers' => $result['followers'],
+        'note' => 'Request failed - likely due to expired session cookies or Cloudflare protection.',
+        'suggestion' => 'Extract fresh cookies from browser and update configuration.',
+        'help' => 'See COOKIE_EXTRACTION_GUIDE.md for instructions'
+    ];
+    
+    if ($jsonOut) {
+        echo scrape - onlyfansjson_encode($message, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+    } else {
+        echo "⚠️  Request failed - likely due to expired session cookies.\n";
+        echo "💡 Extract fresh cookies from browser and update configuration:\n";
+        echo "   1. Log into OnlyFans in browser\n";
+        echo "   2. Extract cookies using browser console\n";
+        echo "   3. Update config/services.php with fresh cookies\n";
+        echo "   4. Run this command again immediately\n\n";
+        echo "📖 See COOKIE_EXTRACTION_GUIDE.md for detailed instructions\n\n";
+        echo "Current result:\n";
+        foreach ($result as $k => $v) {
+            echo scrape - onlyfansstr_pad($k . ':', 12) . $v . PHP_EOL;
+        }
+    }
+    exit(0);
+}
+
+if ($jsonOut) {
+    echo scrape - onlyfansjson_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+    exit(0);
+}
+
+// Human readable output
+$lines = [
+    'Username'  => $result['username'] ?? '',
+    'Name'      => $result['name'] ?? '',
+    'Bio'       => $result['bio'] ?? '',
+    'Likes'     => (string) ($result['likes'] ?? 0),
+    'Followers' => (string) ($result['followers'] ?? 0),
+];
+
+foreach ($lines as $k => $v) {
+    echo scrape - onlyfansstr_pad($k . ':', 12) . $v . PHP_EOL;
+}
