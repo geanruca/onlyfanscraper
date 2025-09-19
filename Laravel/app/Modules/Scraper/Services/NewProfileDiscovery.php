@@ -56,11 +56,9 @@ class NewProfileDiscovery
         $seedProfiles = Profile::all()->pluck('username')->toArray();
 
         if (empty($seedProfiles)) {
-            echo "⚠️  No seed profiles found in database. Running seeder...\n";
-            // Run the seeder if no profiles exist
-            $seeder = new \Database\Seeders\ProfileSeeder();
-            $seeder->run();
-            $seedProfiles = Profile::all()->pluck('username')->toArray();
+            echo "⚠️  No seed profiles found in database.\n";
+            echo "💡 Please add some seed profiles manually to the database first.\n";
+            return [];
         }
 
         echo "✅ Found " . count($seedProfiles) . " seed profiles: " . implode(', ', array_slice($seedProfiles, 0, 5)) . (count($seedProfiles) > 5 ? '...' : '') . "\n";

@@ -94,7 +94,7 @@ class BinScriptTest extends TestCase
         $this->assertCount(10, $scrapedProfiles, 'Should have 10 profiles with new_profile_discovery method');
 
         // Also test that the bin script itself can be executed
-        $scriptPath = base_path('../bin/bin/scrape-to-get-profiles');
+        $scriptPath = base_path('../bin/scrape-to-get-profiles');
         $command = "cd " . base_path() . " && php {$scriptPath} --count=10 --json 2>&1";
         $output = shell_exec($command);
 
@@ -109,7 +109,7 @@ class BinScriptTest extends TestCase
     public function test_bin_script_accepts_different_count_parameters(): void
     {
         // Test with count=5
-        $scriptPath = base_path('../bin/bin/scrape-to-get-profiles');
+        $scriptPath = base_path('../bin/scrape-to-get-profiles');
         $command = "cd " . base_path() . " && php {$scriptPath} --count=5 --json 2>&1";
         $output = shell_exec($command);
 
@@ -125,7 +125,7 @@ class BinScriptTest extends TestCase
     public function test_bin_script_handles_invalid_count(): void
     {
         // Test with count=0 (should fail)
-        $scriptPath = base_path('../bin/bin/scrape-to-get-profiles');
+        $scriptPath = base_path('../bin/scrape-to-get-profiles');
         $command = "cd " . base_path() . " && php {$scriptPath} --count=0 --json 2>&1";
         $output = shell_exec($command);
 
@@ -144,7 +144,7 @@ class BinScriptTest extends TestCase
      */
     public function test_bin_script_help_flag(): void
     {
-        $scriptPath = base_path('../bin/bin/scrape-to-get-profiles');
+        $scriptPath = base_path('../bin/scrape-to-get-profiles');
         $command = "cd " . base_path() . " && php {$scriptPath} --help 2>&1";
         $output = shell_exec($command);
 

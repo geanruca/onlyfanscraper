@@ -207,6 +207,41 @@ const { chromium } = require("playwright");
         console.log("✅ Page loaded successfully");
         console.log(`📄 Page title: ${pageTitle}`);
 
+        // Check if this is a private profile
+        const isPrivate = await page.evaluate(() => {
+            const pageContent = document.body.textContent || '';
+
+            // Check for private profile indicators
+            const privateIndicators = [
+                'subscribe to unlock',
+                'this account is private',
+                'private account',
+                'unlock this profile',
+                'join to see',
+                'subscribe to view',
+                'onlyfans.com/my',
+                'upgrade to see'
+            ];
+
+            return privateIndicators.some(indicator =>
+                pageContent.toLowerCase().includes(indicator.toLowerCase())
+            );
+        });
+
+        console.log(`🔒 Is private profile: ${isPrivate}`);
+
+        if (isPrivate) {
+            console.log("🚫 Skipping private profile - cannot extract links");
+            console.log(JSON.stringify({
+                success: false,
+                error: "Profile is private",
+                profiles: []
+            }));
+            return;
+        }
+
+        console.log("✅ Profile is public - proceeding with link extraction");
+
         // Extract linked profiles from the page with optimized selectors
         console.log("🔍 Extracting linked profiles with optimized selectors...");
 
