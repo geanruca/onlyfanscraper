@@ -24,50 +24,39 @@ class BatchOnlyFansScraper {
 
             const randomUserAgent = userAgents[Math.floor(Math.random() * userAgents.length)];
 
-            // Launch browser with comprehensive anti-bot measures
+            // Launch browser with essential stealth arguments
+            console.error('🚀 Launching browser with stealth mode...');
             this.browser = await chromium.launch({
                 headless: true,
                 args: [
                     '--no-sandbox',
                     '--disable-setuid-sandbox',
                     '--disable-dev-shm-usage',
-                    '--disable-accelerated-2d-canvas',
-                    '--no-first-run',
-                    '--no-zygote',
-                    '--disable-gpu',
                     '--disable-web-security',
                     '--disable-features=VizDisplayCompositor',
                     '--disable-blink-features=AutomationControlled',
                     '--disable-extensions',
                     '--disable-plugins',
                     '--disable-default-apps',
+                    '--no-first-run',
                     '--disable-background-timer-throttling',
                     '--disable-backgrounding-occluded-windows',
                     '--disable-renderer-backgrounding',
-                    '--disable-field-trial-config',
-                    '--disable-back-forward-cache',
                     '--disable-hang-monitor',
                     '--disable-ipc-flooding-protection',
                     '--disable-popup-blocking',
-                    '--disable-prompt-on-repost',
-                    '--disable-component-update',
-                    '--disable-domain-reliability',
-                    '--disable-client-side-phishing-detection',
                     '--disable-background-networking',
                     '--no-default-browser-check',
-                    '--no-first-run',
                     '--mute-audio',
                     '--disable-sync',
                     '--disable-translate',
-                    '--hide-scrollbars',
-                    '--metrics-recording-only',
-                    '--no-crash-upload',
                     '--disable-logging',
                     '--disable-login-animations',
                     '--disable-notifications',
                     '--disable-permissions-api',
                     '--disable-session-crashed-bubble',
-                    '--disable-infobars'
+                    '--disable-infobars',
+                    '--user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
                 ]
             });
 
@@ -102,20 +91,36 @@ class BatchOnlyFansScraper {
 
             this.page = await this.context.newPage();
 
-            // Remove automation indicators
+            // Advanced Cloudflare bypass measures
             await this.page.addInitScript(() => {
-                // Remove webdriver property
+                // Remove all automation indicators
                 Object.defineProperty(navigator, 'webdriver', {
                     get: () => undefined,
                 });
 
-                // Mock plugins and languages
+                // Mock comprehensive browser fingerprint
                 Object.defineProperty(navigator, 'plugins', {
-                    get: () => [1, 2, 3, 4, 5],
+                    get: () => [
+                        { name: 'Chrome PDF Plugin', description: 'Portable Document Format', filename: 'internal-pdf-viewer' },
+                        { name: 'Chromium PDF Plugin', description: 'Portable Document Format', filename: 'mhjfbmdgcfjbbpaeojofohoefgiehjai' },
+                        { name: 'Microsoft Edge PDF Plugin', description: 'Portable Document Format', filename: 'Microsoft Edge PDF Plugin' },
+                        { name: 'WebKit built-in PDF', description: 'Portable Document Format', filename: 'WebKit built-in PDF' },
+                        { name: 'Chrome PDF Viewer', description: 'Portable Document Format', filename: 'Chrome PDF Viewer' }
+                    ],
                 });
 
                 Object.defineProperty(navigator, 'languages', {
-                    get: () => ['en-US', 'en'],
+                    get: () => ['en-US', 'en', 'es'],
+                });
+
+                // Mock hardware concurrency
+                Object.defineProperty(navigator, 'hardwareConcurrency', {
+                    get: () => 8,
+                });
+
+                // Mock device memory
+                Object.defineProperty(navigator, 'deviceMemory', {
+                    get: () => 8,
                 });
 
                 // Mock screen properties
@@ -126,19 +131,86 @@ class BatchOnlyFansScraper {
                 Object.defineProperty(screen, 'availWidth', {
                     get: () => 1920,
                 });
+
+                Object.defineProperty(screen, 'height', {
+                    get: () => 1080,
+                });
+
+                Object.defineProperty(screen, 'width', {
+                    get: () => 1920,
+                });
+
+                // Mock permissions
+                const originalQuery = window.navigator.permissions.query;
+                window.navigator.permissions.query = (parameters) => (
+                    parameters.name === 'notifications' ?
+                        Promise.resolve({ state: Notification.permission }) :
+                        originalQuery(parameters)
+                );
+
+                // Override chrome runtime detection
+                Object.defineProperty(window, 'chrome', {
+                    get: () => ({
+                        runtime: {},
+                        loadTimes: () => ({}),
+                        csi: () => ({}),
+                        app: {}
+                    }),
+                });
+
+                // Mock iframe detection
+                Object.defineProperty(window, 'top', {
+                    get: () => window,
+                });
+
+                // Remove automation indicators from window
+                delete window.callPhantom;
+                delete window._phantom;
+                delete window.__nightmare;
+                delete window.__selenium_evaluate;
+                delete window.__webdriver_evaluate;
+                delete window.__selenium_unwrapped;
+                delete window.__fxdriver_evaluate;
+                delete window.__driver_unwrapped;
+                delete window.__webdriver_unwrapped;
+                delete window.__fxdriver_unwrapped;
+                delete window._Selenium_IDE_Recorder;
+                delete window.__webdriver_script_function;
             });
 
             // Set up request/response interception
             this.setupInterception();
 
-            // Visit homepage once to establish session with anti-bot measures
-            console.error('🏠 Visiting OnlyFans homepage to establish session...');
+            // Visit homepage with stealth techniques
+            console.error('🏠 Visiting OnlyFans homepage with Cloudflare bypass...');
             console.error(`🤖 Using User-Agent: ${randomUserAgent}`);
 
-            await this.page.goto('https://onlyfans.com', {
-                waitUntil: 'domcontentloaded',
-                timeout: 30000
-            });
+            try {
+                await this.page.goto('https://onlyfans.com', {
+                    waitUntil: 'domcontentloaded',
+                    timeout: 45000
+                });
+
+                // Wait for potential Cloudflare challenge
+                console.error('⏳ Waiting for Cloudflare challenge resolution...');
+                await this.page.waitForTimeout(5000);
+
+                // Check if we're still on a challenge page
+                const currentUrl = this.page.url();
+                const pageTitle = await this.page.title();
+
+                if (pageTitle.toLowerCase().includes('cloudflare') ||
+                    pageTitle.toLowerCase().includes('challenge') ||
+                    currentUrl.includes('challenge.cloudflare.com')) {
+                    console.error('🚫 Cloudflare challenge detected, waiting longer...');
+
+                    // Try to solve Cloudflare challenge
+                    await this.solveCloudflareChallenge();
+                }
+
+            } catch (navigationError) {
+                console.error('⚠️ Navigation failed, but continuing with session:', navigationError.message);
+            }
 
             // Add session cookie for public profile access
             const sessionCookie = process.env.ONLYFANS_SESSION_COOKIE;
@@ -159,29 +231,156 @@ class BatchOnlyFansScraper {
             // Add random delay to simulate human behavior
             const initialDelay = Math.random() * 3000 + 2000; // 2-5 seconds
             console.error(`⏳ Initial delay: ${Math.round(initialDelay)}ms`);
-            await this.page.waitForTimeout(initialDelay);
+            try {
+                await this.page.waitForTimeout(initialDelay);
+            } catch (timeoutError) {
+                console.error('⚠️ Timeout during initial delay, but continuing:', timeoutError.message);
+            }
 
             // Check for Cloudflare or bot detection
-            const pageTitle = await this.page.title();
-            console.error(`📄 Page title: ${pageTitle}`);
+            try {
+                const pageTitle = await this.page.title();
+                console.error(`📄 Page title: ${pageTitle}`);
 
-            if (pageTitle.toLowerCase().includes('cloudflare') ||
-                pageTitle.toLowerCase().includes('blocked') ||
-                pageTitle.toLowerCase().includes('captcha')) {
-                console.error("🚫 Detected Cloudflare or bot protection");
-                throw new Error("Cloudflare protection detected");
+                if (pageTitle.toLowerCase().includes('cloudflare') ||
+                    pageTitle.toLowerCase().includes('blocked') ||
+                    pageTitle.toLowerCase().includes('captcha')) {
+                    console.error("🚫 Detected Cloudflare or bot protection");
+                    throw new Error("Cloudflare protection detected");
+                }
+            } catch (titleError) {
+                console.error('⚠️ Could not get page title:', titleError.message);
             }
 
             // Wait for content to load with human-like timing
             const contentDelay = Math.random() * 4000 + 3000; // 3-7 seconds
             console.error(`⏳ Content loading delay: ${Math.round(contentDelay)}ms`);
-            await this.page.waitForTimeout(contentDelay);
+            try {
+                await this.page.waitForTimeout(contentDelay);
+            } catch (contentTimeoutError) {
+                console.error('⚠️ Timeout during content delay, but continuing:', contentTimeoutError.message);
+            }
 
             this.isInitialized = true;
             return true;
         } catch (error) {
             console.error('❌ Initialization failed:', error.message);
             return false;
+        }
+    }
+
+    async setupAdvancedInterception() {
+        // Intercept and modify requests to bypass Cloudflare
+        await this.page.route('**/*', async route => {
+            const request = route.request();
+
+            // Skip certain requests that might trigger challenges
+            if (request.url().includes('google-analytics') ||
+                request.url().includes('googletagmanager') ||
+                request.url().includes('facebook.com') ||
+                request.url().includes('doubleclick') ||
+                request.url().includes('googlesyndication')) {
+                await route.abort();
+                return;
+            }
+
+            // Add realistic headers to all requests
+            const headers = {
+                ...request.headers(),
+                'Accept': request.resourceType() === 'document' ?
+                    'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7' :
+                    request.headers()['accept'] || '*/*',
+                'Accept-Language': 'en-US,en;q=0.9',
+                'Accept-Encoding': 'gzip, deflate, br',
+                'Cache-Control': 'max-age=0',
+                'Sec-Ch-Ua': '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
+                'Sec-Ch-Ua-Mobile': '?0',
+                'Sec-Ch-Ua-Platform': '"Linux"',
+                'Sec-Fetch-Dest': request.resourceType() === 'document' ? 'document' : 'empty',
+                'Sec-Fetch-Mode': request.resourceType() === 'document' ? 'navigate' : 'cors',
+                'Sec-Fetch-Site': request.resourceType() === 'document' ? 'none' : 'same-origin',
+                'DNT': '1',
+            };
+
+            await route.continue({ headers });
+        });
+
+        // Intercept responses to capture API data
+        this.page.on('response', async response => {
+            const url = response.url();
+            const status = response.status();
+
+            try {
+                // Capture OnlyFans API responses
+                if (url.includes('/api2/') && status === 200) {
+                    const contentType = response.headers()['content-type'] || '';
+                    if (contentType.includes('application/json')) {
+                        const text = await response.text();
+                        if (this.capturedApiData) {
+                            this.capturedApiData[url] = {
+                                status,
+                                data: JSON.parse(text),
+                                timestamp: Date.now()
+                            };
+                        }
+                    }
+                }
+            } catch (error) {
+                // Ignore response processing errors
+            }
+        });
+
+        this.capturedApiData = {};
+    }
+
+    async solveCloudflareChallenge() {
+        console.error('🔧 Attempting to solve Cloudflare challenge...');
+
+        try {
+            // Wait for challenge elements to appear
+            await this.page.waitForTimeout(3000);
+
+            // Look for common Cloudflare challenge elements
+            const challengeSelectors = [
+                'input[type="checkbox"][name="cf-challenge-running"]',
+                '.cf-challenge-running',
+                'input[name="cf-browser-verification"]',
+                '[data-ray]',
+                '.challenge-form'
+            ];
+
+            for (const selector of challengeSelectors) {
+                try {
+                    await this.page.waitForSelector(selector, { timeout: 5000 });
+                    console.error(`✅ Found Cloudflare challenge element: ${selector}`);
+
+                    // If it's a checkbox, try to click it
+                    if (selector.includes('checkbox')) {
+                        await this.page.click(selector);
+                        console.error('☑️ Clicked Cloudflare checkbox');
+                    }
+
+                    // Wait for challenge completion
+                    await this.page.waitForTimeout(10000);
+                    break;
+                } catch (e) {
+                    // Element not found, continue to next selector
+                }
+            }
+
+            // Check if challenge is resolved
+            const currentUrl = this.page.url();
+            const pageTitle = await this.page.title();
+
+            if (!pageTitle.toLowerCase().includes('cloudflare') &&
+                !currentUrl.includes('challenge.cloudflare.com')) {
+                console.error('✅ Cloudflare challenge resolved!');
+            } else {
+                console.error('⚠️ Cloudflare challenge may still be active');
+            }
+
+        } catch (error) {
+            console.error('❌ Cloudflare challenge solving failed:', error.message);
         }
     }
 
@@ -251,16 +450,42 @@ class BatchOnlyFansScraper {
             const profileUrl = `https://onlyfans.com/${username}`;
             console.error(`👤 Navigating to: ${profileUrl}`);
 
-            await this.page.goto(profileUrl, {
-                waitUntil: 'networkidle',
-                timeout: 30000
-            });
+            try {
+                await this.page.goto(profileUrl, {
+                    waitUntil: 'domcontentloaded',
+                    timeout: 15000
+                });
+            } catch (navigationError) {
+                console.error(`⚠️ Navigation failed for ${username}:`, navigationError.message);
+                // Instead of throwing, return an error result
+                return {
+                    username: username,
+                    name: null,
+                    bio: null,
+                    likes: 0,
+                    followers: 0,
+                    posts: 0,
+                    verified: false,
+                    is_public: true,
+                    is_private: false,
+                    error: `Navigation failed: ${navigationError.message}`,
+                    scraped_at: new Date().toISOString(),
+                    method: 'batch_browser_automation'
+                };
+            }
 
             // Wait for page to load
-            await this.page.waitForTimeout(5000);
+            try {
+                await this.page.waitForTimeout(3000);
+            } catch (timeoutError) {
+                console.error(`⚠️ Timeout waiting for page load for ${username}:`, timeoutError.message);
+                // Continue anyway
+            }
 
             // Extract profile data
-            const profileData = await this.page.evaluate(() => {
+            let profileData;
+            try {
+                profileData = await this.page.evaluate(() => {
                 const data = {
                     username: window.location.pathname.replace('/', ''),
                     name: null,
@@ -433,7 +658,24 @@ class BatchOnlyFansScraper {
                 }
 
                 return data;
-            });
+                });
+            } catch (evaluationError) {
+                console.error(`⚠️ Page evaluation failed for ${username}:`, evaluationError.message);
+                profileData = {
+                    username: username,
+                    name: null,
+                    bio: null,
+                    likes: 0,
+                    followers: 0,
+                    posts: 0,
+                    verified: false,
+                    is_public: true,
+                    is_private: false,
+                    error: `Page evaluation failed: ${evaluationError.message}`,
+                    scraped_at: new Date().toISOString(),
+                    method: 'batch_browser_automation'
+                };
+            }
 
             // Try to get additional data from captured API responses
             const capturedData = this.extractFromCapturedApiData(username);
@@ -592,8 +834,18 @@ async function main() {
         // Scrape all profiles
         const results = await scraper.scrapeProfiles(usernames);
 
-        // Output results as JSON
-        console.log(JSON.stringify(results, null, 2));
+        // Check if called from Laravel job by environment variable
+        const isJobMode = process.env.LARAVEL_JOB_MODE === '1';
+
+        if (isJobMode) {
+            // Job mode: output only JSON to stdout
+            process.stdout.write(JSON.stringify(results, null, 2));
+        } else {
+            // Interactive mode: output with debug info
+            console.error('\n🎉 Scraping completed!');
+            console.error(`📊 Results for ${Object.keys(results).length} profiles:`);
+            console.log(JSON.stringify(results, null, 2));
+        }
 
     } catch (error) {
         console.error('❌ Main execution failed:', error.message);

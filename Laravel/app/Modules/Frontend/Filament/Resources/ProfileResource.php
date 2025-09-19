@@ -15,6 +15,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Bus;
 
 class ProfileResource extends Resource
 {
@@ -142,83 +143,75 @@ class ProfileResource extends Resource
                             ->success()
                             ->send();
                     }),
-                Tables\Actions\Action::make('scrape_all_profiles')
-                    ->label('Scrape All Profiles')
-                    ->icon('heroicon-o-arrow-path')
-                    ->color('warning')
-                    ->requiresConfirmation()
-                    ->modalHeading('Scrape All Profiles')
-                    ->modalDescription('This will scrape all existing profiles in the database. The job will run in the background and you will be notified when it completes.')
-                    ->modalSubmitActionLabel('Start Scraping')
-                    ->action(function () {
-                        $usernames     = Profile::pluck('username')->toArray();
-                        $totalProfiles = count($usernames);
-
-                        if ($totalProfiles === 0) {
-                            \Filament\Notifications\Notification::make()
-                                ->title('No Profiles to Scrape')
-                                ->body('There are no profiles in the database to scrape.')
-                                ->warning()
-                                ->send();
-
-                            return;
-                        }
-
-                        $notificationId = 'scrape-all-profiles-' . now()->timestamp;
-                        $batchName      = 'All Profiles Scraping - ' . now()->format('Y-m-d H:i:s');
-
-                        // Send start notification
-                        \Filament\Notifications\Notification::make()
-                            ->id($notificationId)
-                            ->title('Scraping All Profiles Started')
-                            ->body("Started scraping {$totalProfiles} profiles. You will be notified when the process completes.")
-                            ->success()
-                            ->send();
-
-                        // Dispatch the job
-                        ScrapeProfilesJob::dispatch($usernames, $notificationId, $batchName);
-
-                        // Send immediate UI notification
-                        \Filament\Notifications\Notification::make()
-                            ->title('Job Queued')
-                            ->body("Scraping job for {$totalProfiles} profiles has been queued and will run in the background.")
-                            ->info()
-                            ->send();
-                    }),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
-                    Tables\Actions\BulkAction::make('scrape_all')
+                    Tables\Actions\BulkAction::make('scrape_selected')
                         ->label('Scrape Selected Profiles')
                         ->icon('heroicon-o-arrow-path')
                         ->color('info')
                         ->requiresConfirmation()
                         ->modalHeading('Scrape Selected Profiles')
-                        ->modalDescription('This will scrape all selected profiles. The job will run in the background and you will be notified when it completes.')
+                        ->modalDescription('This will scrape all selected profiles in batches of 10. Each batch will run in the background and you will be notified when all batches complete.')
                         ->modalSubmitActionLabel('Start Scraping')
                         ->action(function ($records) {
-                            $usernames      = $records->pluck('username')->toArray();
-                            $totalProfiles  = count($usernames);
-                            $notificationId = 'scrape-selected-profiles-' . now()->timestamp;
-                            $batchName      = 'Selected Profiles Scraping - ' . now()->format('Y-m-d H:i:s');
+                            $usernames     = $records->pluck('username')->toArray();
+                            $totalProfiles = count($usernames);
 
-                            // Send start notification
-                            \Filament\Notifications\Notification::make()
-                                ->id($notificationId)
-                                ->title('Scraping Selected Profiles Started')
-                                ->body("Started scraping {$totalProfiles} selected profiles. You will be notified when the process completes.")
-                                ->success()
-                                ->send();
+                            if ($totalProfiles === 0) {
+                                \Filament\Notifications\Notification::make()
+                                    ->title('No Profiles Selected')
+                                    ->body('No profiles were selected for scraping.')
+                                    ->warning()
+                                    ->send();
+                                return;
+                            }
 
-                            // Dispatch the job
-                            ScrapeProfilesJob::dispatch($usernames, $notificationId, $batchName);
+                            $batchName = 'Selected Profiles Scraping - ' . now()->format('Y-m-d H:i:s');
+
+                            // Create job batches in chunks of 10
+                            $jobs = [];
+                            $chunkedUsernames = array_chunk($usernames, 10);
+
+                            foreach ($chunkedUsernames as $index => $chunk) {
+                                $notificationId = 'scrape-batch-' . now()->timestamp . '-' . $index;
+                                $jobs[] = new ScrapeProfilesJob($chunk, $notificationId, $batchName . ' (Batch ' . ($index + 1) . '/' . count($chunkedUsernames) . ')');
+                            }
+
+                            // Dispatch the batch
+                            Bus::batch($jobs)
+                                ->name($batchName)
+                                ->onQueue('default')
+                                ->then(function () use ($totalProfiles) {
+                                    \Filament\Notifications\Notification::make()
+                                        ->title('All Batches Completed')
+                                        ->body("Successfully completed scraping all {$totalProfiles} profiles across all batches.")
+                                        ->success()
+                                        ->send();
+                                })
+                                ->catch(function () use ($totalProfiles) {
+                                    \Filament\Notifications\Notification::make()
+                                        ->title('Batch Processing Failed')
+                                        ->body("One or more batches failed while scraping {$totalProfiles} profiles.")
+                                        ->danger()
+                                        ->send();
+                                })
+                                ->finally(function () use ($totalProfiles) {
+                                    \Filament\Notifications\Notification::make()
+                                        ->title('Batch Processing Finished')
+                                        ->body("Finished processing batches for {$totalProfiles} profiles.")
+                                        ->info()
+                                        ->send();
+                                })
+                                ->dispatch();
 
                             // Send immediate UI notification
+                            $totalBatches = count($chunkedUsernames);
                             \Filament\Notifications\Notification::make()
-                                ->title('Job Queued')
-                                ->body("Scraping job for {$totalProfiles} selected profiles has been queued and will run in the background.")
-                                ->info()
+                                ->title('Batched Jobs Queued')
+                                ->body("{$totalProfiles} profiles split into {$totalBatches} batches of 10 have been queued and will run in the background.")
+                                ->success()
                                 ->send();
                         }),
                 ]),

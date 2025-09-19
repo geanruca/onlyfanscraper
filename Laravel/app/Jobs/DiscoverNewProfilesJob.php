@@ -23,7 +23,7 @@ class DiscoverNewProfilesJob implements ShouldQueue
         public int $targetCount = 10,
         public ?string $notificationId = null,
     ) {
-        $this->onQueue('profile_scraper');
+        $this->onQueue('default');
     }
 
     /**
