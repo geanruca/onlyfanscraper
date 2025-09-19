@@ -78,64 +78,33 @@ class Profile extends Model
     }
 
     /**
-     * Search profiles by various criteria
+     * Check if profile is popular based on engagement metrics
      *
-     * @param string $query
-     * @param array<string, mixed> $filters
-     * @param int $limit
-     * @return \Laravel\Scout\Builder
+     * @return bool
      */
-    public static function searchProfiles(string $query = '', array $filters = [], int $limit = 50)
+    public function isPopular(): bool
     {
-        $search = self::search($query);
-
-        // Apply filters
-        if (!empty($filters['min_likes'])) {
-            $search->where('likes', '>=', $filters['min_likes']);
-        }
-
-        if (!empty($filters['min_followers'])) {
-            $search->where('followers', '>=', $filters['min_followers']);
-        }
-
-        if (!empty($filters['verified'])) {
-            $search->where('verified', $filters['verified']);
-        }
-
-        if (!empty($filters['is_public'])) {
-            $search->where('is_public', $filters['is_public']);
-        }
-
-        return $search->take($limit);
+        return $this->likes > 10000 || $this->followers > 10000;
     }
 
     /**
-     * Get popular profiles (high likes/followers)
-     *
-     * @param int $limit
-     * @return \Illuminate\Database\Eloquent\Collection
-     */
-    public static function getPopularProfiles(int $limit = 20)
-    {
-        return self::where('likes', '>', 10000)
-            ->orWhere('followers', '>', 10000)
-            ->orderByRaw('(likes + followers) DESC')
-            ->limit($limit)
-            ->get();
-    }
-
-    /**
-     * Get recently scraped profiles
+     * Check if profile was recently scraped
      *
      * @param int $hours
-     * @param int $limit
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return bool
      */
-    public static function getRecentlyScraped(int $hours = 24, int $limit = 20)
+    public function wasRecentlyScraped(int $hours = 24): bool
     {
-        return self::where('scraped_at', '>', now()->subHours($hours))
-            ->orderBy('scraped_at', 'desc')
-            ->limit($limit)
-            ->get();
+        return $this->scraped_at && $this->scraped_at->isAfter(now()->subHours($hours));
+    }
+
+    /**
+     * Get profile engagement score
+     *
+     * @return int
+     */
+    public function getEngagementScore(): int
+    {
+        return $this->likes + $this->followers;
     }
 }

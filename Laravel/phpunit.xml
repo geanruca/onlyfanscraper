@@ -5,16 +5,23 @@
          cacheDirectory=".phpunit.cache"
          backupGlobals="false"
          backupStaticAttributes="false"
-         beStrictAboutChangesToGlobalState="false"
-         convertDeprecationsToExceptions="false"
-         convertErrorsToExceptions="false"
-         convertNoticesToExceptions="false"
-         convertWarningsToExceptions="false"
+         beStrictAboutChangesToGlobalState="true"
+         convertDeprecationsToExceptions="true"
+         convertErrorsToExceptions="true"
+         convertNoticesToExceptions="true"
+         convertWarningsToExceptions="true"
          processIsolation="false"
-         stopOnFailure="false">
+         stopOnFailure="false"
+         verbose="true">
     <testsuites>
+        <testsuite name="Unit">
+            <directory suffix="Test.php">./tests/Unit</directory>
+        </testsuite>
         <testsuite name="Feature">
             <directory suffix="Test.php">./tests/Feature</directory>
+        </testsuite>
+        <testsuite name="E2E">
+            <directory suffix="Test.php">./tests/E2E</directory>
         </testsuite>
     </testsuites>
     <coverage cacheDirectory=".phpunit.cache">

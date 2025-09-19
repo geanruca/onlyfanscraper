@@ -1,0 +1,163 @@
+# Root level .gitignore for the onlyfansapi project
+
+# Laravel directory has its own .gitignore
+# This file handles files in the root directory
+
+# Storage and logs
+/storage/logs/*.log
+/storage/logs/laravel.log
+*.log
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# IDE and editors
+/.fleet
+/.idea/
+/.nova/
+/.vscode/
+/.zed/
+*.swp
+*.swo
+*~
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+.tmp/
+
+# Backup files
+*.bak
+*.backup
+*~
+
+# Node.js (if any in root)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python (if any)
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Build artifacts
+dist/
+build/
+
+# Package managers
+composer.lock
+package-lock.json
+yarn.lock
+
+# Database
+*.sqlite
+*.db
+*.sql
+
+# Debug and test files (if any remain in root)
+test-*.php
+simple-*.php
+check-*.php
+validate-*.php
+very-*.php
+enhanced-*.php
+cloudflare-*.php
+oftv-*.php
+profile-data-*.php
+clean-code.php
+
+# Process IDs
+*.pid
+.server.pid
+
+# Cache
+.cache/
+*.cache
+
+# Reports and coverage
+coverage/
+*.xml
+junit.xml
+logfile.xml
+
+# Documentation build
+/docs/build/
+/docs/.doctrees/
+
+# PHPStan
+phpstan.neon.bak
+
+# Cursor
+.cursor/
+
+# Playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/
+
+# Browser automation
+chromedriver
+geckodriver
+selenium-server-standalone-*.jar
+
+# API keys and secrets
+*.key
+*.pem
+secrets.json
+config/secrets.*
+
+# Database dumps
+*.sql.gz
+*.sql.bz2
+database/dumps/
+
+# Queue and job files
+.queue/
+jobs/
+*.queue
+
+# Session files
+sessions/
+*.session
+
+# Scraping related
+.cookies
+.scraping_cache/
+proxy_list.txt
+user_agents.txt
+
+# Performance monitoring
+*.prof
+*.jprof
+
+# Docker (if used)
+docker-compose.override.yml
+.env.docker
+
+# Vagrant
+.vagrant/
+
+# Homestead
+Homestead.json
+Homestead.yaml
+
+# Additional Laravel specific
+/storage/framework/down
+/storage/framework/maintenance.php

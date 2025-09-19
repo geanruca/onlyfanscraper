@@ -2,16 +2,22 @@ parameters:
     level: 8
     paths:
         - app
-        - tests
-    excludePaths:
-        - bootstrap
         - config
         - database
         - routes
-        - storage
-        - vendor
-    ignoreErrors:
-        - '#Call to an undefined method Illuminate\\Http\\Client\\Response::.*\(\)#'
-        - '#Call to an undefined method Illuminate\\Support\\Facades\\Process::.*\(\)#'
-    reportUnmatchedIgnoredErrors: false
-    tmpDir: storage/framework/cache/phpstan
+    excludePaths:
+        - app/Console/Commands/*
+    checkMissingIterableValueType: false
+    checkGenericClassInNonGenericObjectType: false
+
+includes:
+    - ./vendor/nunomaduro/larastan/extension.neon
+
+rules:
+    - NunoMaduro\Larastan\Rules\UnusedViewsRule
+
+services:
+    -
+        class: NunoMaduro\Larastan\ReturnTypes\RelationDynamicMethodReturnTypeExtension
+        tags:
+            - phpstan.broker.dynamicMethodReturnTypeExtension

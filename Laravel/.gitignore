@@ -1,34 +1,190 @@
-*.log
-.DS_Store
+# Laravel
+/vendor/
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Laravel specific
+/storage/app/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/logs/*
+!/storage/app/.gitkeep
+!/storage/framework/.gitkeep
+!/storage/framework/cache/.gitkeep
+!/storage/framework/sessions/.gitkeep
+!/storage/framework/views/.gitkeep
+!/storage/logs/.gitkeep
+
+/public/build/
+/public/hot/
+/public/storage/
+
+# Cache
+.phpunit.result.cache
+.phpunit.cache/
+/.php-cs-fixer.cache
+/bootstrap/cache/
+
+# Environment files
 .env
 .env.backup
 .env.production
-.phpactor.json
-.phpunit.result.cache
+.env.testing
+.env.local
+
+# IDE and editors
 /.fleet
-/.idea
-/.nova
-/.phpunit.cache
-/.vscode
-/.zed
-/auth.json
-/node_modules
-/public/build
-/public/hot
-/public/storage
-/storage/*.key
-/storage/pail
-/vendor
-Homestead.json
-Homestead.yaml
+/.idea/
+/.nova/
+/.vscode/
+/.zed/
+/.phpactor.json
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
 Thumbs.db
+Desktop.ini
+
+# Composer
+/auth.json
+/composer.lock
+
+# Node.js
 package-lock.json
-.php-cs-fixer.cache
-.php-cs-fixer.dist.php
-.editorconfig
-.gitattributes
-storage/reports/*.xml
+yarn.lock
+
+# Testing
+/tests/TestTools/
+/storage/debugbar/
+/storage/reports/*.xml
 .server.pid
 server.pid
 .horizon.pid
 *.pid
+
+# Homestead
+Homestead.json
+Homestead.yaml
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+.tmp/
+
+# Logs
+*.log
+logs/
+
+# Additional project files
+.scrapy/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Backup files
+*.bak
+*.backup
+*~
+
+# Build artifacts
+dist/
+build/
+
+# Documentation build
+/docs/build/
+/docs/.doctrees/
+
+# PHPStan
+/phpstan.neon.bak
+
+# Playwright (E2E testing)
+/test-results/
+/playwright-report/
+/playwright/.cache/
+
+# Browser automation
+chromedriver
+geckodriver
+selenium-server-standalone-*.jar
+
+# Scraping related
+.cookies
+.scraping_cache/
+proxy_list.txt
+user_agents.txt
+
+# API keys and secrets
+*.key
+*.pem
+secrets.json
+config/secrets.*
+
+# Performance monitoring
+*.prof
+*.jprof
+
+# Laravel maintenance mode
+/storage/framework/down
+/storage/framework/maintenance.php
+
+# Additional development artifacts
+.vscode/settings.json
+.idea/workspace.xml
+*.code-workspace
+
+# Scraping and automation artifacts
+*.cookies.json
+*.session.json
+scraping_results/
+temp/
+.tmp/
+
+# Database dumps (additional)
+/database/dumps/
+/database/backups/
+
+# Queue and job artifacts
+.queue/
+/jobs/
+
+# Chrome/Headless browser artifacts
+/.chrome/
+/.chromium/
+/headless/
+
+# NPM and build artifacts
+.parcel-cache/
+.vite/
+.eslintcache
+
+# Local development overrides
+.env.local.override
+config/local/
+
+# Additional log files
+logs/
+*.log.gz
+*.log.bz2
+
+# Performance and profiling
+blackfire/
+/profiler/
+
+# SSL certificates
+*.crt
+*.csr
+*.p12
+*.pfx

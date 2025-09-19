@@ -1,0 +1,95 @@
+# Cursor Configuration for TDD-Driven Laravel Development
+
+## Development Guidelines
+
+### 1. Test-Driven Development (TDD)
+- **RED**: Write a failing test first
+- **GREEN**: Make the test pass with minimal code
+- **REFACTOR**: Improve code while keeping tests passing
+
+### 2. SOLID Principles
+- **Single Responsibility**: Each class should have one reason to change
+- **Open/Closed**: Open for extension, closed for modification
+- **Liskov Substitution**: Subtypes should be substitutable for their base types
+- **Interface Segregation**: Clients shouldn't depend on methods they don't use
+- **Dependency Inversion**: Depend on abstractions, not concretions
+
+### 3. KISS Principle
+- Keep It Simple, Stupid
+- Prefer simple solutions over complex ones
+- Avoid over-engineering
+
+### 4. Testing Structure
+- **Unit Tests**: Test individual classes/methods in isolation (`tests/Unit/`)
+- **Feature Tests**: Test user-facing features (`tests/Feature/`)
+- **E2E Tests**: Test complete user workflows (`tests/E2E/`)
+
+### 5. Code Organization
+- Models: Core data entities with minimal business logic
+- Services: Business logic following Single Responsibility
+- Controllers: HTTP request/response handling only
+- Repositories: Data access abstraction (when needed)
+
+### 6. File Structure
+```
+tests/
+├── Unit/
+│   ├── Models/
+│   └── Services/
+├── Feature/
+├── E2E/
+└── TestTools/          # Debug utilities (ignored by git)
+```
+
+## Cursor AI Behavior
+
+### When writing code:
+1. Always write tests first (TDD)
+2. Follow SOLID and KISS principles
+3. Keep methods small and focused
+4. Use dependency injection
+5. Document complex logic with clear comments
+
+### When reviewing code:
+1. Check for SOLID principle violations
+2. Ensure test coverage for new functionality
+3. Verify error handling
+4. Confirm proper separation of concerns
+
+### When debugging:
+1. Write a failing test that reproduces the issue
+2. Fix the issue
+3. Ensure test passes
+4. Refactor if needed
+
+## Automated Actions
+
+### Pre-commit:
+- Run all unit tests
+- Run static analysis (PHPStan)
+- Check code style (PHP-CS-Fixer)
+
+### On file save:
+- Run relevant unit tests
+- Check for linting errors
+
+## Code Style
+
+### PHP Standards:
+- PSR-12 coding standard
+- Type hints on all parameters and return values
+- DocBlocks for public methods
+- Consistent naming conventions
+
+### Testing Standards:
+- One assertion per test when possible
+- Descriptive test method names
+- Use data providers for multiple test cases
+- Mock external dependencies
+
+## Performance Considerations
+
+- Use eager loading to prevent N+1 queries
+- Cache expensive operations
+- Optimize database queries
+- Profile performance-critical code
