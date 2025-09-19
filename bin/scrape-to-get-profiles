@@ -17,13 +17,13 @@ $kernel->bootstrap();
 function print_usage(): void
 {
     $usage = <<<TXT
-OnlyFans batch profile scraper using JavaScript automation
+OnlyFans profile discovery and scraper using Playwright
 
 Usage:
   bin/scrape-to-get-profiles [--count=<number>] [--json]
 
 Options:
-  --count=<number>  Number of profiles to discover and scrape (default: 10)
+  --count=<number>  Number of new profiles to discover (default: 10)
   --json            Output JSON instead of human-readable text
   -h, --help        Show this help message
 
@@ -32,9 +32,8 @@ Examples:
   bin/scrape-to-get-profiles --count=5
   bin/scrape-to-get-profiles --count=20 --json
 
-This script will discover profiles from various sources and scrape complete profile data
-for exactly the specified number using JavaScript Playwright automation. It includes
-anti-detection measures and handles Cloudflare protection automatically.
+This script will discover and scrape exactly the specified number of new OnlyFans profiles
+using Playwright automation. It will stop once the target count is reached.
 TXT;
     fwrite(STDERR, $usage . PHP_EOL);
 }
@@ -79,43 +78,43 @@ foreach ($args as $arg) {
 $targetCount = $config['targetCount'];
 $jsonOut = $config['jsonOut'];
 
-echo "🚀 Starting OnlyFans batch scraping...\n";
-echo "🎯 Target: {$targetCount} profiles to discover and scrape\n";
-echo "🤖 Using JavaScript Playwright automation\n";
+echo "🚀 Starting OnlyFans profile discovery...\n";
+echo "🎯 Target: {$targetCount} new profiles\n";
+echo "🤖 Using Playwright automation\n";
 echo "📊 Current database profiles: " . \App\Models\Profile::count() . "\n";
 echo "⏰ Start time: " . date('Y-m-d H:i:s') . "\n\n";
 
-echo "📋 Scraping Strategy:\n";
-echo "  1️⃣ First: Discover profiles from various sources\n";
-echo "  2️⃣ Second: Scrape complete profile data for each\n";
-echo "  📝 Real-time data extraction with anti-detection measures\n\n";
+echo "📋 Discovery Strategy:\n";
+echo "  1️⃣ First: Use seed profiles as entry points\n";
+echo "  2️⃣ Second: Second-level discovery from found profiles\n";
+echo "  📝 No fake username generation - only real profiles\n\n";
 
-echo "🔄 Initializing JavaScript scraper service...\n";
+echo "🔄 Initializing discovery service...\n";
 
 try {
-    echo "✅ JavaScript scraper service initialized\n\n";
+    echo "✅ Discovery service initialized\n\n";
 
-    /** @var \App\Modules\Scraper\Services\JavascriptScraperRunner $jsScraper */
-    $jsScraper = $app->make(\App\Modules\Scraper\Services\JavascriptScraperRunner::class);
+    /** @var \App\Modules\Scraper\Services\NewProfileDiscovery $discovery */
+    $discovery = $app->make(\App\Modules\Scraper\Services\NewProfileDiscovery::class);
 
-    echo "🔍 Starting batch scraping process...\n";
-    echo "⏳ This may take several minutes. Please wait...\n";
+    echo "🔍 Starting profile discovery process...\n";
+    echo "⏳ This may take a few minutes. Please wait...\n";
     echo "💓 Heartbeat indicators will show every 30 seconds to confirm it's still running\n\n";
 
     // Add a simple progress indicator
     echo "🔄 Progress indicators:\n";
-    echo "   🚀 = Starting JavaScript scraper\n";
-    echo "   🌐 = Browser initialization\n";
-    echo "   🔍 = Profile discovery phase\n";
-    echo "   👥 = Individual profile scraping\n";
-    echo "   📊 = Data extraction and processing\n";
-    echo "   ✅ = Database storage and completion\n\n";
+    echo "   🚀 = Starting Playwright browser\n";
+    echo "   🌐 = Navigating to OnlyFans\n";
+    echo "   🔍 = Scraping discovery page\n";
+    echo "   👥 = Processing seed profiles\n";
+    echo "   🔗 = Following profile links\n";
+    echo "   ✅ = Verification and storage\n\n";
 
     // Show initial status
-    echo "📊 Status: Initializing JavaScript scraper...\n";
+    echo "📊 Status: Initializing...\n";
 
-    // Set a timeout for the batch scraping process (10 minutes)
-    $timeout = 600; // 10 minutes in seconds (longer for scraping)
+    // Set a timeout for the discovery process (5 minutes)
+    $timeout = 300; // 5 minutes in seconds
     $startTime = time();
 
     // Simple heartbeat mechanism
@@ -125,8 +124,8 @@ try {
     // Use a custom timeout mechanism
     declare(ticks=1);
 
-    function scraping_timeout_handler() {
-        echo "\n⏰ TIMEOUT: Batch scraping process took too long (>10 minutes)\n";
+    function discovery_timeout_handler() {
+        echo "\n⏰ TIMEOUT: Discovery process took too long (>5 minutes)\n";
         echo "💡 Try running with a smaller --count value or check your internet connection\n";
         exit(1);
     }
@@ -140,22 +139,18 @@ try {
         }
     }
 
-    pcntl_signal(SIGALRM, 'scraping_timeout_handler');
+    pcntl_signal(SIGALRM, 'discovery_timeout_handler');
     pcntl_alarm($timeout);
 
     try {
-        // Use JavaScript batch scraper for discovery and scraping
-        $discoveredProfiles = $jsScraper->batchScrapeProfiles($targetCount, [
-            'headless' => true,
-            'timeout' => 120 // 2 minutes per profile batch
-        ]);
+        $discoveredProfiles = $discovery->discoverNewProfiles($targetCount);
         $count = count($discoveredProfiles);
 
         // Cancel the timeout
         pcntl_alarm(0);
 
         echo "\n✅ Discovery process completed!\n";
-        echo "📊 Scraped {$count} profiles (discovery + data extraction)\n";
+        echo "📊 Found {$count} potential profiles\n";
         echo "⏱️  Total time: " . (time() - $startTime) . " seconds\n";
 
         // Show heartbeat one final time
@@ -172,25 +167,25 @@ try {
             'success' => false,
             'discovered_count' => 0,
             'target_count' => $targetCount,
-            'message' => 'No profiles were scraped',
-            'suggestion' => 'Profile discovery or scraping may have failed'
+            'message' => 'No new profiles were discovered',
+            'suggestion' => 'All attempted usernames may already exist or be unavailable'
         ];
 
         if ($jsonOut) {
             echo json_encode($message, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
         } else {
-            echo "❌ No profiles were scraped\n";
+            echo "❌ No new profiles were discovered\n";
             echo "💡 Possible reasons:\n";
-            echo "   - JavaScript scraper initialization failed\n";
-            echo "   - OnlyFans pages may be blocked or changed\n";
+            echo "   - OnlyFans discovery page may be blocked or changed\n";
+            echo "   - All attempted usernames may already exist in database\n";
             echo "   - Network connectivity issues\n";
             echo "   - Anti-bot protection may be active\n";
-            echo "   - Browser automation may be blocked\n";
+            echo "   - Session cookie may have expired\n";
             echo "\n🔧 Troubleshooting suggestions:\n";
             echo "   - Try running with a smaller --count value\n";
             echo "   - Check your internet connection\n";
-            echo "   - Verify Node.js and Playwright are installed\n";
-            echo "   - Check browser automation permissions\n";
+            echo "   - Verify OnlyFans is accessible\n";
+            echo "   - Update session cookie if needed\n";
         }
         exit(1);
     }
@@ -200,9 +195,9 @@ try {
         'discovered_count' => $count,
         'target_count' => $targetCount,
         'profiles' => $discoveredProfiles,
-        'message' => "Successfully discovered and scraped {$count} profiles",
+        'message' => "Successfully discovered and stored {$count} new profiles",
         'storage' => 'Complete profile data stored in database',
-        'method' => 'javascript_batch_scraping'
+        'method' => 'new_profile_discovery'
     ];
 
     if ($jsonOut) {
@@ -212,41 +207,26 @@ try {
 
         if ($count <= 20) {
             // Show all profiles if not too many
-            echo "📋 Scraped profiles:\n";
-            foreach ($discoveredProfiles as $i => $profile) {
-                $username = $profile['username'] ?? 'unknown';
-                $name = $profile['name'] ?? '';
-                $followers = $profile['followers'] ?? 0;
-                $likes = $profile['likes'] ?? 0;
-                $status = isset($profile['error']) ? '❌' : '✅';
-
-                echo str_pad(($i + 1) . '.', 4) . "{$status} @{$username}";
-                if ($name) echo " ({$name})";
-                echo " - {$followers} followers, {$likes} likes\n";
+            echo "📋 Discovered profiles:\n";
+            foreach ($discoveredProfiles as $i => $username) {
+                echo str_pad(($i + 1) . '.', 4) . "@{$username}\n";
             }
         } else {
             // Show sample if too many
-            echo "📋 Sample of scraped profiles:\n";
+            echo "📋 Sample of discovered profiles:\n";
             $sample = array_slice($discoveredProfiles, 0, 10);
-            foreach ($sample as $i => $profile) {
-                $username = $profile['username'] ?? 'unknown';
-                $name = $profile['name'] ?? '';
-                $followers = $profile['followers'] ?? 0;
-                $status = isset($profile['error']) ? '❌' : '✅';
-
-                echo str_pad(($i + 1) . '.', 4) . "{$status} @{$username}";
-                if ($name) echo " ({$name})";
-                echo " - {$followers} followers\n";
+            foreach ($sample as $i => $username) {
+                echo str_pad(($i + 1) . '.', 4) . "@{$username}\n";
             }
             echo "   ... and " . ($count - 10) . " more profiles\n";
         }
 
-        echo "\n🎉 Batch scraping completed successfully!\n";
-        echo "📊 Total scraped: {$count} profiles\n";
+        echo "\n🎉 Discovery completed successfully!\n";
+        echo "📊 Total discovered: {$count} profiles\n";
         echo "🎯 Target was: {$targetCount} profiles\n";
         echo "⏱️  Processing time: " . (time() - $startTime) . " seconds\n";
-        echo "🏷️  Method: 'javascript_batch_scraping'\n";
-        echo "💾 Database updated with complete profile data\n";
+        echo "🏷️  Method: 'new_profile_discovery'\n";
+        echo "💾 Database updated with profile information\n";
 
         // Show database status
         $finalCount = \App\Models\Profile::count();

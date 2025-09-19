@@ -79,32 +79,10 @@ if ($htmlPath !== null) {
     $html = (string) file_get_contents($htmlPath);
 }
 
-/** @var \App\Modules\Scraper\Services\JavascriptScraperRunner $jsScraper */
-$jsScraper = $app->make(\App\Modules\Scraper\Services\JavascriptScraperRunner::class);
+/** @var \App\Modules\Scraper\Contracts\OnlyFansScraperInterface $scraper */
+$scraper = $app->make(\App\Modules\Scraper\Contracts\OnlyFansScraperInterface::class);
 
-// Try JavaScript scraper first, fall back to PHP scraper if needed
-try {
-    $result = $jsScraper->scrapeProfile($username, [
-        'html' => $html,
-        'headless' => true,
-        'timeout' => 60
-    ]);
-
-    // Check if JavaScript scraper failed
-    if (isset($result['error']) || (isset($result['method']) && $result['method'] === 'javascript-error')) {
-        echo "⚠️  JavaScript scraper failed, falling back to PHP scraper...\n";
-
-        /** @var \App\Modules\Scraper\Contracts\OnlyFansScraperInterface $phpScraper */
-        $phpScraper = $app->make(\App\Modules\Scraper\Contracts\OnlyFansScraperInterface::class);
-        $result = $phpScraper->scrapeProfile($username, $html);
-    }
-} catch (Exception $e) {
-    echo "⚠️  JavaScript scraper unavailable, using PHP scraper...\n";
-
-    /** @var \App\Modules\Scraper\Contracts\OnlyFansScraperInterface $phpScraper */
-    $phpScraper = $app->make(\App\Modules\Scraper\Contracts\OnlyFansScraperInterface::class);
-    $result = $phpScraper->scrapeProfile($username, $html);
-}
+$result = $scraper->scrapeProfile($username, $html);
 
 // Check if we got empty results (likely blocked by Cloudflare)
 $isEmpty = empty($result['name']) && empty($result['bio']) && $result['likes'] === 0 && $result['followers'] === 0;
