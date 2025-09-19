@@ -1,0 +1,15 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@config 'tailwind.config.js';
+
+/* Remove sticky positioning from the topbar */
+.fi-topbar,
+.fi-topbar.sticky,
+.fi-topbar[class*="sticky"],
+.fi-topbar[class*="top-0"],
+.fi-topbar[class*="z-20"],
+.fi-topbar[class*="overflow-x-clip"] {
+    position: static !important;
+    top: auto !important;
+    z-index: auto !important;
+}

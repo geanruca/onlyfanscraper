@@ -1,0 +1,79 @@
+{
+    "name": "example/onlyfans-scraper",
+    "type": "project",
+    "require": {
+        "php": "^8.2",
+        "laravel/framework": "^12.0",
+        "laravel/horizon": "^5.0",
+        "laravel/scout": "^10.0",
+        "symfony/dom-crawler": "^7.3",
+        "filament/filament": "^3.0",
+        "algolia/algoliasearch-client-php": "^4.28"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5",
+        "friendsofphp/php-cs-fixer": "^3.15",
+        "barryvdh/laravel-ide-helper": "^3.5",
+        "barryvdh/laravel-debugbar": "^3.15",
+        "mockery/mockery": "^1.6",
+        "phpstan/phpstan": "^2.0",
+        "nesbot/carbon": "^3.10",
+        "chrome-php/chrome": "^1.14",
+        "brianium/paratest": "^7.8"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "App\\Modules\\Frontend\\": "app/Modules/Frontend/",
+            "App\\Modules\\ProxyHttp\\": "app/Modules/ProxyHttp/",
+            "App\\Modules\\Scraper\\": "app/Modules/Scraper/"
+        },
+        "classmap": [
+            "database/migrations",
+            "database/seeders",
+            "database/factories"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/",
+            "Tests\\Modules\\Frontend\\": "app/Modules/Frontend/tests/",
+            "Tests\\Modules\\ProxyHttp\\": "app/Modules/ProxyHttp/tests/",
+            "Tests\\Modules\\Scraper\\": "app/Modules/Scraper/tests/"
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi",
+            "@php artisan filament:upgrade"
+        ],
+        "post-update-cmd": [
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+        ],
+        "post-root-package-install": [
+            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
+        ],
+        "post-create-project-cmd": [
+            "@php artisan key:generate --ansi"
+        ],
+        "migrate": [
+            "php artisan migrate"
+        ],
+        "a": "@php artisan",
+        "ffix": "PHP_CS_FIXER_IGNORE_ENV=1 vendor/bin/php-cs-fixer fix --config .php-cs-fixer.dist.php --allow-risky=yes",
+        "phpunit": "./vendor/bin/phpunit -c phpunit.xml",
+        "paratest": "./vendor/bin/paratest -c phpunit.xml",
+        "phpstan": "./vendor/bin/phpstan analyse --memory-limit=2G",
+        "php-cs": "./vendor/bin/php-cs-fixer",
+        "php-cs-fixer": "PHP_CS_FIXER_IGNORE_ENV=1 vendor/bin/php-cs-fixer fix --config .php-cs-fixer.dist.php --allow-risky=yes",
+        "check-php-cs-fixer": "vendor/bin/php-cs-fixer fix --config .php-cs-fixer.dist.php --allow-risky=yes --dry-run",
+        "format": "./vendor/bin/php-cs-fixer fix --allow-risky=yes",
+        "modelsp": "php artisan ide-helper:models --dir='app' -W",
+        "coverage-report": "php vendor/bin/phpunit --coverage-clover=coverage.xml",
+        "scrape-onlyfans": "php bin/scrape-onlyfans",
+        "scrape-to-get-profiles": "php bin/scrape-to-get-profiles"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
