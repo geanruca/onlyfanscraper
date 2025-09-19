@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Process;
 
 class PublicPlaywrightScraper
 {
-    private const PLAYWRIGHT_SCRIPT = 'playwright-public-scraper.js';
+    private const PLAYWRIGHT_SCRIPT = 'app/Modules/Scraper/Assets/Javascript/index.js';
 
     /**
      * Scrape OnlyFans profile using public Playwright session.
@@ -28,8 +28,8 @@ class PublicPlaywrightScraper
 
             echo "🚀 Running public Playwright scraper...\n";
 
-            // Run the Playwright script with username argument
-            $result = Process::timeout(120)->run("node {$scriptPath} {$username}");
+            // Run the unified JavaScript scraper with username argument
+            $result = Process::timeout(120)->run("node {$scriptPath} scrape-profile {$username}");
 
             if (!$result->successful()) {
                 $errorOutput = $result->errorOutput();
@@ -73,8 +73,8 @@ class PublicPlaywrightScraper
                 throw new Exception('Playwright script not found: ' . $scriptPath);
             }
 
-            // Run test with 'oftv' username
-            $result = Process::timeout(120)->run("node {$scriptPath} oftv");
+            // Run test with 'oftv' username using unified interface
+            $result = Process::timeout(120)->run("node {$scriptPath} scrape-profile oftv");
 
             if (!$result->successful()) {
                 $errorOutput = $result->errorOutput();
