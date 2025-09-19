@@ -115,12 +115,12 @@ class ProfileResource extends Resource
             ])
             ->headerActions([
                 Tables\Actions\Action::make('discover_new_profiles')
-                    ->label('Scrap 10 New Profiles')
+                    ->label('Discover more profiles')
                     ->icon('heroicon-o-magnifying-glass')
                     ->color('success')
                     ->requiresConfirmation()
-                    ->modalHeading('Discover New Profiles')
-                    ->modalDescription('This will search for and discover 10 new profiles to scrape. The job will run in the background.')
+                    ->modalHeading('Discover More Profiles')
+                    ->modalDescription('This will search for and discover as many new profiles as possible by scrolling through content. The job will run in the background.')
                     ->modalSubmitActionLabel('Start Discovery')
                     ->action(function () {
                         $notificationId = 'discover-profiles-' . now()->timestamp;

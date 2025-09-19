@@ -10,7 +10,7 @@ class OnlyFansPublicScraper {
     async initialize() {
         try {
             console.error('🎭 Initializing OnlyFans Public Scraper...');
-            
+
             // Launch browser with realistic settings
             this.browser = await chromium.launch({
                 headless: true, // Set to false for debugging
@@ -51,10 +51,10 @@ class OnlyFansPublicScraper {
             });
 
             this.page = await this.context.newPage();
-            
+
             // Set up request/response interception
             this.setupInterception();
-            
+
             return true;
         } catch (error) {
             console.error('❌ Initialization failed:', error.message);
@@ -64,7 +64,7 @@ class OnlyFansPublicScraper {
 
     setupInterception() {
         this.capturedApiData = {};
-        
+
         this.page.on('request', request => {
             // Log important requests
             if (request.url().includes('onlyfans.com/api')) {
@@ -76,7 +76,7 @@ class OnlyFansPublicScraper {
             // Log important responses
             if (response.url().includes('onlyfans.com/api')) {
                 console.error(`📨 API Response: ${response.status()} ${response.url()}`);
-                
+
                 // Capture successful API responses
                 if (response.ok() && response.url().includes('onlyfans.com/api')) {
                     try {
@@ -94,7 +94,7 @@ class OnlyFansPublicScraper {
     async scrapeProfile(username) {
         try {
             console.error(`🔍 Scraping public profile: ${username}`);
-            
+
             // First, visit homepage to get cookies
             console.error('🏠 Visiting OnlyFans homepage...');
             await this.page.goto('https://onlyfans.com', {
@@ -108,7 +108,7 @@ class OnlyFansPublicScraper {
             // Now try to access the profile
             const profileUrl = `https://onlyfans.com/${username}`;
             console.error(`👤 Navigating to profile: ${profileUrl}`);
-            
+
             await this.page.goto(profileUrl, {
                 waitUntil: 'networkidle',
                 timeout: 30000
@@ -116,6 +116,18 @@ class OnlyFansPublicScraper {
 
             // Wait for page to load
             await this.page.waitForTimeout(5000);
+
+            // Extract usernames by scrolling and collecting all @username mentions
+            console.error('🔍 Starting username discovery with scrolling...');
+            let discoveredUsernames = [];
+            try {
+                discoveredUsernames = await this.discoverUsernamesOnPage(20); // 20 seconds of scrolling
+                console.error(`✅ Discovered ${discoveredUsernames.length} usernames: ${discoveredUsernames.slice(0, 10).join(', ')}${discoveredUsernames.length > 10 ? '...' : ''}`);
+            } catch (error) {
+                console.error('❌ Username discovery failed:', error.message);
+                console.error('Continuing with profile scraping without discovered usernames...');
+                discoveredUsernames = [];
+            }
 
             // Extract profile data from the page
             const profileData = await this.page.evaluate(() => {
@@ -139,7 +151,7 @@ class OnlyFansPublicScraper {
                     'Content locked',
                     'Premium content'
                 ];
-                
+
                 const pageText = document.body.textContent.toLowerCase();
                 for (const indicator of privateIndicators) {
                     if (pageText.includes(indicator.toLowerCase())) {
@@ -161,7 +173,7 @@ class OnlyFansPublicScraper {
                     '.profile-title',
                     '.user-name'
                 ];
-                
+
                 for (const selector of nameSelectors) {
                     const element = document.querySelector(selector);
                     if (element && element.textContent.trim()) {
@@ -181,7 +193,7 @@ class OnlyFansPublicScraper {
                     '.profile-about',
                     '.user-bio'
                 ];
-                
+
                 for (const selector of bioSelectors) {
                     const element = document.querySelector(selector);
                     if (element && element.textContent.trim()) {
@@ -193,35 +205,35 @@ class OnlyFansPublicScraper {
                 // Helper function to parse numbers with K/M suffixes
                 function parseNumberWithSuffix(str) {
                     if (!str) return 0;
-                    
+
                     // Remove commas and spaces
                     str = str.replace(/[,\s]/g, '');
-                    
+
                     // Handle K suffix (thousands)
                     if (str.toLowerCase().includes('k')) {
                         const num = parseFloat(str.replace(/k/gi, ''));
                         return Math.round(num * 1000);
                     }
-                    
+
                     // Handle M suffix (millions)
                     if (str.toLowerCase().includes('m')) {
                         const num = parseFloat(str.replace(/m/gi, ''));
                         return Math.round(num * 1000000);
                     }
-                    
+
                     // Handle B suffix (billions)
                     if (str.toLowerCase().includes('b')) {
                         const num = parseFloat(str.replace(/b/gi, ''));
                         return Math.round(num * 1000000000);
                     }
-                    
+
                     // Regular number
                     return parseInt(str) || 0;
                 }
 
                 // Debug: Log some page content to see what we're working with
                 console.error('🔍 Page content sample:', pageText.substring(0, 1000));
-                
+
                 // Try to extract stats from the page content
                 // Look for likes with K/M suffixes - more comprehensive patterns
                 const likesPatterns = [
@@ -236,7 +248,7 @@ class OnlyFansPublicScraper {
                     // Look for any number with K/M that might be likes
                     /(\d+(?:\.\d+)?[kmb]?)(?=\s*(?:likes?|❤️|heart))/i
                 ];
-                
+
                 for (const pattern of likesPatterns) {
                     const match = pageText.match(pattern);
                     if (match) {
@@ -245,7 +257,7 @@ class OnlyFansPublicScraper {
                         break;
                     }
                 }
-                
+
                 // Look for followers with K/M suffixes - more comprehensive patterns
                 const followersPatterns = [
                     /(\d+(?:\.\d+)?[kmb]?)\s*(?:followers?|seguidores|fans?)/i,
@@ -259,7 +271,7 @@ class OnlyFansPublicScraper {
                     // Look for any number with K/M that might be followers
                     /(\d+(?:\.\d+)?[kmb]?)(?=\s*(?:followers?|fans?|👥))/i
                 ];
-                
+
                 for (const pattern of followersPatterns) {
                     const match = pageText.match(pattern);
                     if (match) {
@@ -282,7 +294,7 @@ class OnlyFansPublicScraper {
                     // Look for any number with K/M that might be posts
                     /(\d+(?:\.\d+)?[kmb]?)(?=\s*(?:posts?|📝|media))/i
                 ];
-                
+
                 for (const pattern of postsPatterns) {
                     const match = pageText.match(pattern);
                     if (match) {
@@ -291,26 +303,26 @@ class OnlyFansPublicScraper {
                         break;
                     }
                 }
-                
+
                 // If we still haven't found the numbers, try a more aggressive approach
                 if (data.likes === 0 && data.followers === 0 && data.posts === 0) {
                     console.error('🔍 Trying aggressive number extraction...');
-                    
+
                     // Look for any numbers with K/M suffixes in the page
                     const allNumbersPattern = /(\d+(?:\.\d+)?[kmb]?)/gi;
                     const allMatches = pageText.match(allNumbersPattern);
-                    
+
                     if (allMatches) {
                         console.error('🔍 Found all numbers with K/M:', allMatches);
-                        
+
                         // Try to find the largest numbers (likely to be the stats)
                         const parsedNumbers = allMatches.map(match => ({
                             original: match,
                             parsed: parseNumberWithSuffix(match)
                         })).sort((a, b) => b.parsed - a.parsed);
-                        
+
                         console.error('🔍 Parsed numbers (sorted):', parsedNumbers);
-                        
+
                         // Assign the largest numbers to stats (heuristic)
                         if (parsedNumbers.length >= 3) {
                             data.followers = parsedNumbers[0].parsed; // Largest is usually followers
@@ -334,7 +346,7 @@ class OnlyFansPublicScraper {
                     '.verified-badge',
                     '.verification-badge'
                 ];
-                
+
                 for (const selector of verifiedSelectors) {
                     if (document.querySelector(selector)) {
                         data.verified = true;
@@ -358,10 +370,10 @@ class OnlyFansPublicScraper {
 
             // Try to get additional data from API endpoints
             const apiData = await this.tryPublicApiEndpoints(username);
-            
+
             // Try to extract data from captured API responses
             const capturedData = this.extractFromCapturedApiData(username);
-            
+
             // Merge data (captured data takes priority)
             const finalData = {
                 ...profileData,
@@ -371,8 +383,11 @@ class OnlyFansPublicScraper {
                 method: 'public_browser_automation'
             };
 
+            // Add discovered usernames to the result
+            finalData.discovered_usernames = discoveredUsernames;
+
             return finalData;
-            
+
         } catch (error) {
             console.error('❌ Profile scraping failed:', error.message);
             return {
@@ -385,7 +400,8 @@ class OnlyFansPublicScraper {
                 verified: false,
                 error: error.message,
                 scraped_at: new Date().toISOString(),
-                method: 'public_browser_automation'
+                method: 'public_browser_automation',
+                discovered_usernames: []
             };
         }
     }
@@ -393,7 +409,7 @@ class OnlyFansPublicScraper {
     async tryPublicApiEndpoints(username) {
         try {
             console.error('🔗 Trying public API endpoints...');
-            
+
             // Try different public API endpoints
             const endpoints = [
                 `https://onlyfans.com/api2/v2/users/${username}`,
@@ -405,14 +421,14 @@ class OnlyFansPublicScraper {
             for (const endpoint of endpoints) {
                 try {
                     console.error(`📡 Trying endpoint: ${endpoint}`);
-                    
+
                     const response = await this.page.request.get(endpoint);
-                    
+
                     if (response.ok()) {
                         const data = await response.json();
                         console.error(`✅ API endpoint successful: ${endpoint}`);
                         console.error('📊 API Response data:', JSON.stringify(data, null, 2));
-                        
+
                         // Extract relevant data from API response
                         if (data && typeof data === 'object') {
                             return this.parseApiResponse(data);
@@ -424,7 +440,7 @@ class OnlyFansPublicScraper {
                     console.error(`❌ API endpoint error: ${endpoint} - ${error.message}`);
                 }
             }
-            
+
             return {};
         } catch (error) {
             console.error('❌ API endpoints failed:', error.message);
@@ -434,37 +450,37 @@ class OnlyFansPublicScraper {
 
     parseApiResponse(data) {
         const result = {};
-        
+
         console.error('🔍 Parsing API response structure...');
-        
+
         // Helper function to parse numbers with K/M suffixes from API data
         function parseApiNumber(value) {
             if (!value) return 0;
-            
+
             const str = String(value);
-            
+
             // Handle K suffix (thousands)
             if (str.toLowerCase().includes('k')) {
                 const num = parseFloat(str.replace(/k/gi, ''));
                 return Math.round(num * 1000);
             }
-            
+
             // Handle M suffix (millions)
             if (str.toLowerCase().includes('m')) {
                 const num = parseFloat(str.replace(/m/gi, ''));
                 return Math.round(num * 1000000);
             }
-            
+
             // Handle B suffix (billions)
             if (str.toLowerCase().includes('b')) {
                 const num = parseFloat(str.replace(/b/gi, ''));
                 return Math.round(num * 1000000000);
             }
-            
+
             // Regular number
             return parseInt(str) || 0;
         }
-        
+
         // Try to extract user data from different response structures
         if (data.user) {
             const user = data.user;
@@ -501,7 +517,7 @@ class OnlyFansPublicScraper {
             // Try to find any user-like data in the response
             console.error('📊 Searching for user data in response...');
             const searchKeys = ['name', 'username', 'likes', 'followers', 'fans', 'posts', 'about', 'bio'];
-            
+
             for (const key of searchKeys) {
                 if (data[key] !== undefined) {
                     console.error(`📊 Found ${key}:`, data[key]);
@@ -513,53 +529,180 @@ class OnlyFansPublicScraper {
                 }
             }
         }
-        
+
         console.error('📊 Parsed result:', result);
         return result;
     }
 
+    async discoverUsernamesOnPage(scrollDurationSeconds = 20) {
+        try {
+            console.error(`🔍 Starting username discovery with ${scrollDurationSeconds} seconds of scrolling...`);
+
+            const discoveredUsernames = new Set();
+            const scrollDelay = 1000 + Math.random() * 1000; // 1-2 seconds delay
+            const startTime = Date.now();
+            const endTime = startTime + (scrollDurationSeconds * 1000);
+
+            console.error(`📜 Scrolling for ${scrollDurationSeconds} seconds with ${Math.round(scrollDelay/1000 * 100) / 100}s delays...`);
+
+            let scrollCount = 0;
+            let lastUsernameCount = 0;
+
+            while (Date.now() < endTime) {
+                try {
+                    // Check if page is still available
+                    if (this.page.isClosed()) {
+                        console.error('❌ Page was closed during scrolling, stopping discovery...');
+                        break;
+                    }
+
+                    // Extract usernames from current page content
+                    const pageUsernames = await this.page.evaluate(() => {
+                        const found = new Set();
+
+                        // Find all @username mentions in text content
+                        const textContent = document.body ? document.body.textContent || '' : '';
+                        if (textContent) {
+                            const usernameRegex = /@([a-zA-Z0-9_]{3,30})/g;
+                            let match;
+                            while ((match = usernameRegex.exec(textContent)) !== null) {
+                                const username = match[1].toLowerCase();
+                                if (username.length >= 3 && username.length <= 30) {
+                                    found.add(username);
+                                }
+                            }
+                        }
+
+                        // Find usernames in links and profile links
+                        const linkSelectors = [
+                            'a[href*="/"]',
+                            'a[href*="onlyfans.com/"]',
+                            'a[href*="onlyfans.com/u/"]',
+                            '[data-testid*="profile-link"]',
+                            '.profile-link',
+                            '.username-link'
+                        ];
+
+                        for (const selector of linkSelectors) {
+                            try {
+                                const links = document.querySelectorAll(selector);
+                                links.forEach(link => {
+                                    const href = link.href || link.getAttribute('href') || '';
+                                    const usernameMatch = href.match(/\/(?:u\/)?([a-zA-Z0-9_]{3,30})(?:\?|\/|$)/);
+                                    if (usernameMatch && usernameMatch[1]) {
+                                        const username = usernameMatch[1].toLowerCase();
+                                        if (username.length >= 3 && username.length <= 30) {
+                                            found.add(username);
+                                        }
+                                    }
+                                });
+                            } catch (e) {
+                                // Ignore selector errors
+                            }
+                        }
+
+                        return Array.from(found);
+                    }).catch(error => {
+                        console.error('❌ Error evaluating page for usernames:', error.message);
+                        return [];
+                    });
+
+                    // Add found usernames to our set
+                    pageUsernames.forEach(username => discoveredUsernames.add(username));
+
+                    // Log progress every 5 scrolls
+                    if (scrollCount % 5 === 0) {
+                        const elapsed = Math.round((Date.now() - startTime) / 1000);
+                        console.error(`📊 Scroll ${scrollCount + 1} (${elapsed}s) - Found ${pageUsernames.length} new, ${discoveredUsernames.size} total usernames`);
+                    }
+
+                    // Scroll down to load more content
+                    await this.page.evaluate(() => {
+                        window.scrollTo(0, document.body.scrollHeight);
+                    }).catch(error => {
+                        console.error('❌ Error scrolling page:', error.message);
+                        return;
+                    });
+
+                    // Wait for content to load with shorter timeout to avoid page closure
+                    try {
+                        await this.page.waitForTimeout(Math.min(scrollDelay, 2000)); // Max 2 seconds
+                    } catch (error) {
+                        console.error('❌ Timeout during scroll wait:', error.message);
+                        break;
+                    }
+
+                    scrollCount++;
+
+                    // Break if we haven't found new usernames in the last few scrolls
+                    if (scrollCount > 10 && discoveredUsernames.size === lastUsernameCount) {
+                        console.error('🔄 No new usernames found in recent scrolls, finishing early...');
+                        break;
+                    }
+                    lastUsernameCount = discoveredUsernames.size;
+
+                } catch (error) {
+                    console.error(`❌ Error during scroll ${scrollCount}:`, error.message);
+                    break;
+                }
+            }
+
+            const finalUsernames = Array.from(discoveredUsernames);
+            const totalTime = Math.round((Date.now() - startTime) / 1000);
+
+            console.error(`✅ Username discovery complete! Found ${finalUsernames.length} unique usernames in ${totalTime} seconds`);
+            console.error(`📋 Sample discovered usernames: ${finalUsernames.slice(0, 15).join(', ')}${finalUsernames.length > 15 ? ' and ' + (finalUsernames.length - 15) + ' more' : ''}`);
+
+            return finalUsernames;
+
+        } catch (error) {
+            console.error('❌ Error during username discovery:', error.message);
+            return [];
+        }
+    }
+
     extractFromCapturedApiData(username) {
         const result = {};
-        
+
         console.error('🔍 Extracting data from captured API responses...');
         console.error('📊 Captured API data keys:', Object.keys(this.capturedApiData));
-        
+
         // Helper function to parse numbers with K/M suffixes from API data
         function parseApiNumber(value) {
             if (!value) return 0;
-            
+
             const str = String(value);
-            
+
             // Handle K suffix (thousands)
             if (str.toLowerCase().includes('k')) {
                 const num = parseFloat(str.replace(/k/gi, ''));
                 return Math.round(num * 1000);
             }
-            
+
             // Handle M suffix (millions)
             if (str.toLowerCase().includes('m')) {
                 const num = parseFloat(str.replace(/m/gi, ''));
                 return Math.round(num * 1000000);
             }
-            
+
             // Handle B suffix (billions)
             if (str.toLowerCase().includes('b')) {
                 const num = parseFloat(str.replace(/b/gi, ''));
                 return Math.round(num * 1000000000);
             }
-            
+
             // Regular number
             return parseInt(str) || 0;
         }
-        
+
         // Look through all captured API data
         for (const [url, data] of Object.entries(this.capturedApiData)) {
             console.error(`🔍 Processing captured data from: ${url}`);
-            
+
             if (data && typeof data === 'object') {
                 // Try to extract user data from different structures
                 let userData = null;
-                
+
                 if (data.user) {
                     userData = data.user;
                 } else if (data.data) {
@@ -572,16 +715,16 @@ class OnlyFansPublicScraper {
                 } else {
                     userData = data;
                 }
-                
+
                 if (userData) {
                     console.error('📊 Found user data:', userData);
-                    
+
                     // Extract data with proper number parsing
                     if (userData.name && !result.name) result.name = userData.name;
                     if (userData.username && !result.name) result.name = userData.username;
                     if (userData.about && !result.bio) result.bio = userData.about;
                     if (userData.bio && !result.bio) result.bio = userData.bio;
-                    
+
                     // Parse numbers with K/M suffixes - check all possible field names
                     const likesFields = ['likesCount', 'totalLikes', 'likes', 'favoritedCount', 'favoritesCount'];
                     for (const field of likesFields) {
@@ -591,7 +734,7 @@ class OnlyFansPublicScraper {
                             break;
                         }
                     }
-                    
+
                     const followersFields = ['subscribersCount', 'followersCount', 'followers', 'fans'];
                     for (const field of followersFields) {
                         if (userData[field] !== undefined && userData[field] !== null) {
@@ -600,7 +743,7 @@ class OnlyFansPublicScraper {
                             break;
                         }
                     }
-                    
+
                     const postsFields = ['postsCount', 'totalPosts', 'posts', 'mediasCount'];
                     for (const field of postsFields) {
                         if (userData[field] !== undefined && userData[field] !== null) {
@@ -609,12 +752,12 @@ class OnlyFansPublicScraper {
                             break;
                         }
                     }
-                    
+
                     if (userData.verified !== undefined) result.verified = userData.verified;
                 }
             }
         }
-        
+
         console.error('📊 Extracted result from captured data:', result);
         return result;
     }
@@ -623,7 +766,7 @@ class OnlyFansPublicScraper {
         try {
             const cookies = await this.context.cookies();
             const cookieObject = {};
-            
+
             cookies.forEach(cookie => {
                 cookieObject[cookie.name] = cookie.value;
             });
@@ -659,7 +802,7 @@ class OnlyFansPublicScraper {
 // Main execution function
 async function main() {
     const scraper = new OnlyFansPublicScraper();
-    
+
     try {
         // Initialize scraper
         const initialized = await scraper.initialize();
@@ -669,13 +812,13 @@ async function main() {
 
         // Get username from command line arguments
         const username = process.argv[2] || 'oftv';
-        
+
         // Scrape profile
         const result = await scraper.scrapeProfile(username);
-        
+
         // Output result
         console.log(JSON.stringify(result, null, 2));
-        
+
     } catch (error) {
         console.error('❌ Main execution failed:', error.message);
         process.exit(1);
