@@ -1,0 +1,261 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+
+// Ensure we are running from project root/bin
+require __DIR__ . '/../Laravel/vendor/autoload.php';
+
+$app = require __DIR__ . '/../Laravel/bootstrap/app.php';
+
+// Bootstrap Laravel to load env, config, and providers
+/** @var ConsoleKernel $kernel */
+$kernel = $app->make(ConsoleKernel::class);
+$kernel->bootstrap();
+
+function print_usage(): void
+{
+    $usage = <<<TXT
+OnlyFans profile discovery and scraper using Playwright
+
+Usage:
+  bin/scrape-to-get-profiles [--count=<number>] [--json]
+
+Options:
+  --count=<number>  Number of new profiles to discover (default: 10)
+  --json            Output JSON instead of human-readable text
+  -h, --help        Show this help message
+
+Examples:
+  bin/scrape-to-get-profiles
+  bin/scrape-to-get-profiles --count=5
+  bin/scrape-to-get-profiles --count=20 --json
+
+This script will discover and scrape exactly the specified number of new OnlyFans profiles
+using Playwright automation. It will stop once the target count is reached.
+TXT;
+    fwrite(STDERR, $usage . PHP_EOL);
+}
+
+$args = $argv;
+array_shift($args); // remove script name
+
+$targetCount = 10;
+$jsonOut = false;
+
+foreach ($args as $arg) {
+    if ($arg === '-h' || $arg === '--help') {
+        print_usage();
+        exit(0);
+    }
+    if (str_starts_with($arg, '--count=')) {
+        $targetCount = (int) substr($arg, 8);
+        if ($targetCount < 1 || $targetCount > 100) {
+            fwrite(STDERR, "Error: Count must be between 1 and 100\n");
+            exit(1);
+        }
+        continue;
+    }
+    if ($arg === '--json') {
+        $jsonOut = true;
+        continue;
+    }
+}
+
+echo "🚀 Starting OnlyFans profile discovery...\n";
+echo "🎯 Target: {$targetCount} new profiles\n";
+echo "🤖 Using Playwright automation\n";
+echo "📊 Current database profiles: " . \App\Models\Profile::count() . "\n";
+echo "⏰ Start time: " . date('Y-m-d H:i:s') . "\n\n";
+
+echo "📋 Discovery Strategy:\n";
+echo "  1️⃣ First: Scrape OnlyFans discovery page\n";
+echo "  2️⃣ Second: Use seed profiles as entry points\n";
+echo "  3️⃣ Third: Second-level discovery from found profiles\n";
+echo "  4️⃣ Fourth: Fallback random generation\n\n";
+
+echo "🔄 Initializing discovery service...\n";
+
+try {
+    echo "✅ Discovery service initialized\n\n";
+
+    /** @var \App\Modules\Scraper\Services\NewProfileDiscovery $discovery */
+    $discovery = $app->make(\App\Modules\Scraper\Services\NewProfileDiscovery::class);
+
+    echo "🔍 Starting profile discovery process...\n";
+    echo "⏳ This may take a few minutes. Please wait...\n";
+    echo "💓 Heartbeat indicators will show every 30 seconds to confirm it's still running\n\n";
+
+    // Add a simple progress indicator
+    echo "🔄 Progress indicators:\n";
+    echo "   🚀 = Starting Playwright browser\n";
+    echo "   🌐 = Navigating to OnlyFans\n";
+    echo "   🔍 = Scraping discovery page\n";
+    echo "   👥 = Processing seed profiles\n";
+    echo "   🔗 = Following profile links\n";
+    echo "   ✅ = Verification and storage\n\n";
+
+    // Show initial status
+    echo "📊 Status: Initializing...\n";
+
+    // Set a timeout for the discovery process (5 minutes)
+    $timeout = 300; // 5 minutes in seconds
+    $startTime = time();
+
+    // Simple heartbeat mechanism
+    $lastHeartbeat = time();
+    $heartbeatInterval = 30; // Show heartbeat every 30 seconds
+
+    // Use a custom timeout mechanism
+    declare(ticks=1);
+
+    function discovery_timeout_handler() {
+        echo "\n⏰ TIMEOUT: Discovery process took too long (>5 minutes)\n";
+        echo "💡 Try running with a smaller --count value or check your internet connection\n";
+        exit(1);
+    }
+
+    function show_heartbeat($startTime, &$lastHeartbeat, $heartbeatInterval) {
+        $currentTime = time();
+        if (($currentTime - $lastHeartbeat) >= $heartbeatInterval) {
+            $elapsed = $currentTime - $startTime;
+            echo "💓 Still working... ({$elapsed}s elapsed)\n";
+            $lastHeartbeat = $currentTime;
+        }
+    }
+
+    pcntl_signal(SIGALRM, 'discovery_timeout_handler');
+    pcntl_alarm($timeout);
+
+    try {
+        $discoveredProfiles = $discovery->discoverNewProfiles($targetCount);
+        $count = count($discoveredProfiles);
+
+        // Cancel the timeout
+        pcntl_alarm(0);
+
+        echo "\n✅ Discovery process completed!\n";
+        echo "📊 Found {$count} potential profiles\n";
+        echo "⏱️  Total time: " . (time() - $startTime) . " seconds\n";
+
+        // Show heartbeat one final time
+        show_heartbeat($startTime, $lastHeartbeat, 0);
+        echo "\n";
+
+    } catch (\Exception $e) {
+        pcntl_alarm(0); // Cancel timeout
+        throw $e; // Re-throw to be handled below
+    }
+
+    if ($count === 0) {
+        $message = [
+            'success' => false,
+            'discovered_count' => 0,
+            'target_count' => $targetCount,
+            'message' => 'No new profiles were discovered',
+            'suggestion' => 'All attempted usernames may already exist or be unavailable'
+        ];
+
+        if ($jsonOut) {
+            echo json_encode($message, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+        } else {
+            echo "❌ No new profiles were discovered\n";
+            echo "💡 Possible reasons:\n";
+            echo "   - OnlyFans discovery page may be blocked or changed\n";
+            echo "   - All attempted usernames may already exist in database\n";
+            echo "   - Network connectivity issues\n";
+            echo "   - Anti-bot protection may be active\n";
+            echo "   - Session cookie may have expired\n";
+            echo "\n🔧 Troubleshooting suggestions:\n";
+            echo "   - Try running with a smaller --count value\n";
+            echo "   - Check your internet connection\n";
+            echo "   - Verify OnlyFans is accessible\n";
+            echo "   - Update session cookie if needed\n";
+        }
+        exit(1);
+    }
+
+    $message = [
+        'success' => true,
+        'discovered_count' => $count,
+        'target_count' => $targetCount,
+        'profiles' => $discoveredProfiles,
+        'message' => "Successfully discovered and stored {$count} new profiles",
+        'storage' => 'Complete profile data stored in database',
+        'method' => 'new_profile_discovery'
+    ];
+
+    if ($jsonOut) {
+        echo json_encode($message, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+    } else {
+        echo "✅ Successfully discovered {$count} new profiles!\n\n";
+
+        if ($count <= 20) {
+            // Show all profiles if not too many
+            echo "📋 Discovered profiles:\n";
+            foreach ($discoveredProfiles as $i => $username) {
+                echo str_pad(($i + 1) . '.', 4) . "@{$username}\n";
+            }
+        } else {
+            // Show sample if too many
+            echo "📋 Sample of discovered profiles:\n";
+            $sample = array_slice($discoveredProfiles, 0, 10);
+            foreach ($sample as $i => $username) {
+                echo str_pad(($i + 1) . '.', 4) . "@{$username}\n";
+            }
+            echo "   ... and " . ($count - 10) . " more profiles\n";
+        }
+
+        echo "\n🎉 Discovery completed successfully!\n";
+        echo "📊 Total discovered: {$count} profiles\n";
+        echo "🎯 Target was: {$targetCount} profiles\n";
+        echo "⏱️  Processing time: " . (time() - $startTime) . " seconds\n";
+        echo "🏷️  Method: 'new_profile_discovery'\n";
+        echo "💾 Database updated with profile information\n";
+
+        // Show database status
+        $finalCount = \App\Models\Profile::count();
+        echo "📈 Database now contains: {$finalCount} total profiles\n";
+    }
+
+} catch (\Exception $e) {
+    $errorMessage = $e->getMessage();
+    $errorTime = time() - $startTime;
+
+    $message = [
+        'success' => false,
+        'error' => $errorMessage,
+        'message' => 'Profile discovery failed',
+        'processing_time_seconds' => $errorTime,
+        'target_count' => $targetCount
+    ];
+
+    if ($jsonOut) {
+        echo json_encode($message, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+    } else {
+        echo "\n❌ Profile discovery failed!\n";
+        echo "📄 Error: {$errorMessage}\n";
+        echo "⏱️  Failed after: {$errorTime} seconds\n";
+        echo "🎯 Target was: {$targetCount} profiles\n\n";
+
+        echo "🔍 Possible causes:\n";
+        echo "   - Network connectivity issues\n";
+        echo "   - OnlyFans website changes or blocking\n";
+        echo "   - Anti-bot protection triggered\n";
+        echo "   - Playwright browser issues\n";
+        echo "   - Session cookie expired or invalid\n";
+        echo "   - Database connection problems\n\n";
+
+        echo "🔧 Troubleshooting steps:\n";
+        echo "   1. Check your internet connection\n";
+        echo "   2. Verify OnlyFans is accessible in your browser\n";
+        echo "   3. Try with a smaller --count value (e.g., --count=5)\n";
+        echo "   4. Update your session cookie if needed\n";
+        echo "   5. Check Laravel logs: storage/logs/laravel.log\n";
+        echo "   6. Ensure Playwright browsers are installed: npx playwright install\n\n";
+
+        echo "📞 For more details, run with --json flag to see structured error output\n";
+    }
+    exit(1);
+}
