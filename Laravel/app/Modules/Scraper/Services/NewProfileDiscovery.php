@@ -1,39 +1,86 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Modules\Scraper\Services;
 
 use App\Models\Profile;
-
-use function array_slice;
-use function count;
-
 use Exception;
 use Illuminate\Support\Facades\Log;
 
+use function array_slice;
+use function count;
 use function in_array;
 use function is_array;
 use function strlen;
 
+/**
+ * Service for discovering new OnlyFans profiles using various scraping strategies
+ *
+ * This service orchestrates the discovery of new profiles by:
+ * 1. Using seed profiles as entry points for scraping
+ * 2. Performing second-level discovery from found profiles
+ * 3. Applying validation and filtering
+ * 4. Storing discovered profiles in the database
+ */
 class NewProfileDiscovery
 {
     private OnlyFansScraper $scraper;
     private CookieManager $cookieManager;
 
     /**
-     * @var array<int, string>
+     * @var array<int, string> List of profiles discovered in current session
      */
     private array $discoveredProfiles = [];
 
     /**
-     * @var array<int, string>
+     * @var array<int, string> Profiles pending verification (currently unused)
      */
     private array $profilesToVerify = [];
-    private int $targetCount        = 10;
+
+    /**
+     * @var int Target number of profiles to discover
+     */
+    private int $targetCount = 10;
+
+    /**
+     * @var array<int, string> Usernames to monitor with enhanced debug output
+     */
+    private array $debugUsernames = ['peyton.kinsly'];
 
     public function __construct(OnlyFansScraper $scraper, CookieManager $cookieManager)
     {
         $this->scraper = $scraper;
         $this->cookieManager = $cookieManager;
+    }
+
+    /**
+     * Check if username should have enhanced debug output
+     */
+    private function shouldDebugUsername(string $username): bool
+    {
+        return in_array($username, $this->debugUsernames, true);
+    }
+
+    /**
+     * Log enhanced debug information for specific usernames
+     */
+    private function logDebugUsername(string $username, string $message): void
+    {
+        if ($this->shouldDebugUsername($username)) {
+            Log::debug("DEBUG {$username}: {$message}");
+            echo "🔍 DEBUG: {$message}\n";
+        }
+    }
+
+    /**
+     * Validate username format and length
+     */
+    private function isValidUsername(string $username): bool
+    {
+        return strlen($username) >= 3
+            && strlen($username) <= 50
+            && preg_match('/^[a-zA-Z0-9_.]+$/', $username);
     }
 
     /**
@@ -80,12 +127,13 @@ class NewProfileDiscovery
             echo "✅ Phase 3 completed: {$secondLevelCount} profiles discovered so far\n";
         }
 
-        // If still not enough, fall back to random username generation
-        if (count($this->discoveredProfiles) < $this->targetCount) {
-            echo "🎲 Phase 4/4: Fallback random username generation...\n";
-            $this->discoverRandomProfiles();
-            $finalCount = count($this->discoveredProfiles);
-            echo "✅ Phase 4 completed: {$finalCount} profiles discovered total\n";
+        // No fallback to fake username generation - only use real discovered profiles
+        $finalCount = count($this->discoveredProfiles);
+        if ($finalCount < $this->targetCount) {
+            echo "⚠️  Only {$finalCount} profiles discovered, target was {$this->targetCount}\n";
+            echo "💡 Consider adding more seed profiles to the database for better discovery\n";
+        } else {
+            echo "✅ Discovery target reached: {$finalCount} profiles discovered\n";
         }
 
         // Final check - ensure we meet minimum target
@@ -320,7 +368,10 @@ class NewProfileDiscovery
                     if (count($linkedProfiles) > 0) {
                         $sampleProfiles = array_slice($linkedProfiles, 0, 5);
                         Log::info("Sample profiles from {$username}: " . implode(', ', $sampleProfiles));
-                        echo "🔍 DEBUG: Found peyton.kinsly in extracted profiles: " . (in_array('peyton.kinsly', $linkedProfiles) ? 'YES' : 'NO') . "\n";
+                        // Debug: Check if peyton.kinsly was found (can be removed in production)
+                        if (in_array('peyton.kinsly', $linkedProfiles)) {
+                            Log::info("Found peyton.kinsly in extracted profiles");
+                        }
                     }
                 } else {
                     Log::warning("Invalid JSON response from profile scraper for {$username}");
@@ -370,104 +421,188 @@ class NewProfileDiscovery
     }
 
 
-    /**
-     * Discover random profiles
-     */
-    private function discoverRandomProfiles() : void
-    {
-        echo "🎲 Generating 15 random usernames to test...\n";
-        $randomUsernames = $this->generateRandomUsernames();
 
-        echo "🔍 Testing random usernames (this should be quick)...\n";
-
-        foreach ($randomUsernames as $index => $username) {
-            if (count($this->discoveredProfiles) >= $this->targetCount) {
-                echo "✅ Target reached, stopping random discovery\n";
-                break;
-            }
-
-            echo "🎯 Testing random username " . ($index + 1) . "/15: {$username}\n";
-            $this->checkAndAddProfile($username);
-        }
-
-        echo "✅ Random username testing completed\n";
-    }
-
-    /**
-     * Generate random usernames
-     *
-     * @return array<int, string>
-     */
-    private function generateRandomUsernames() : array
-    {
-        $adjectives = ['hot', 'sexy', 'cute', 'beautiful', 'gorgeous', 'stunning', 'amazing', 'incredible'];
-        $nouns      = ['girl', 'baby', 'queen', 'princess', 'angel', 'doll', 'honey', 'sweet', 'babe', 'lady'];
-        $numbers    = range(1, 999);
-
-        $usernames = [];
-
-        // Generate combinations
-        foreach ($adjectives as $adj) {
-            foreach ($nouns as $noun) {
-                $usernames[] = $adj . $noun;
-                $usernames[] = $adj . '_' . $noun;
-
-                // Add numbers
-                foreach (array_rand($numbers, 10) as $index) {
-                    $usernames[] = $adj . $noun . $numbers[$index];
-                    $usernames[] = $adj . '_' . $noun . '_' . $numbers[$index];
-                }
-            }
-        }
-
-        return array_slice($usernames, 0, 15); // Limit to 15 random usernames to avoid getting stuck
-    }
 
     /**
      * Check if profile exists and add if it's new
+     *
+     * This method validates and stores new profiles, ensuring:
+     * - Target count limit is not exceeded
+     * - Profile doesn't already exist in database
+     * - Profile hasn't been discovered in current session
+     * - Username meets validation requirements
      */
-    private function checkAndAddProfile(string $username) : void
+    private function checkAndAddProfile(string $username): void
+    {
+        if ($this->shouldSkipDiscovery($username)) {
+            return;
+        }
+
+        if (!$this->isValidUsername($username)) {
+            $this->logDebugUsername($username, "Failed validation (length: " . strlen($username) . ")");
+            Log::debug("Profile {$username} failed basic validation, skipping");
+            return;
+        }
+
+        $this->storeProfileDirectly($username);
+        Log::info("✅ Directly stored new profile: {$username}");
+
+        if ($this->shouldDebugUsername($username)) {
+            echo "🎉 SUCCESS: {$username} stored in database!\n";
+        }
+    }
+
+    /**
+     * Determine if profile discovery should be skipped
+     */
+    private function shouldSkipDiscovery(string $username): bool
     {
         // Skip if we already have enough profiles
         if (count($this->discoveredProfiles) >= $this->targetCount) {
             Log::info("Target count reached ({$this->targetCount}), stopping discovery");
-
-            return;
+            return true;
         }
 
         // Skip if profile already exists in database
         if (Profile::where('username', $username)->exists()) {
             Log::debug("Profile {$username} already exists in database, skipping");
-            if ($username === 'peyton.kinsly') {
-                echo "🔍 DEBUG: peyton.kinsly already exists in database\n";
-            }
-            return;
+            return true;
         }
 
         // Skip if we already discovered this username in this session
         if (in_array($username, $this->discoveredProfiles)) {
             Log::debug("Profile {$username} already discovered in this session, skipping");
-            if ($username === 'peyton.kinsly') {
-                echo "🔍 DEBUG: peyton.kinsly already discovered in this session\n";
-            }
-            return;
+            return true;
         }
 
-        // Basic validation - UPDATED to allow dots for usernames like peyton.kinsly
-        if (strlen($username) < 3 || strlen($username) > 50 || !preg_match('/^[a-zA-Z0-9_.]+$/', $username)) {
-            Log::debug("Profile {$username} failed basic validation, skipping");
-            if ($username === 'peyton.kinsly') {
-                echo "🔍 DEBUG: peyton.kinsly failed validation (length: " . strlen($username) . ", regex match: " . (preg_match('/^[a-zA-Z0-9_.]+$/', $username) ? 'YES' : 'NO') . ")\n";
-            }
-            return;
+        return false;
+    }
+
+    /**
+     * Scrape detailed profile data for an array of usernames
+     *
+     * @param array<int, string> $usernames
+     * @return array<int, array<string, mixed>>
+     */
+    public function scrapeProfilesData(array $usernames) : array
+    {
+        if (empty($usernames)) {
+            Log::info('No usernames provided for profile data scraping');
+            return [];
         }
 
-        // For now, skip verification and directly store the profile
-        // This avoids the timeout issue with batch verification
-        $this->storeProfileDirectly($username);
-        Log::info("✅ Directly stored new profile: {$username}");
-        if ($username === 'peyton.kinsly') {
-            echo "🎉 SUCCESS: peyton.kinsly stored in database!\n";
+        Log::info("Starting detailed profile data scraping for " . count($usernames) . " profiles");
+
+        // Use the batch scraper to get detailed profile data
+        $scriptPath = base_path('playwright-batch-scraper.js');
+        $usernamesString = implode(' ', array_map('escapeshellarg', $usernames));
+
+        // Get session cookie
+        $sessionCookie = $this->cookieManager->getValidSessionCookie();
+        $envVars = '';
+
+        if ($sessionCookie) {
+            $envVars .= ' ONLYFANS_SESSION_COOKIE="' . $sessionCookie . '"';
+        }
+
+        if (env('ONLYFANS_PROXIES')) {
+            $envVars .= ' ONLYFANS_PROXIES="' . env('ONLYFANS_PROXIES') . '"';
+        }
+
+        $command = "export{$envVars} && node {$scriptPath} {$usernamesString}";
+        Log::info("Executing detailed profile scraping command: {$command}");
+
+        $output = shell_exec($command . ' 2>&1');
+        echo "🔍 DEBUG: Command output length: " . strlen($output) . "\n";
+        echo "🔍 DEBUG: First 500 chars: " . substr($output, 0, 500) . "\n";
+        echo "🔍 DEBUG: Last 500 chars: " . substr($output, -500) . "\n";
+
+        if ($output) {
+            // Extract JSON from the output (skip environment variables)
+            // Look for the last opening brace - that's where our JSON starts
+            $jsonStart = strrpos($output, '{');
+
+            echo "🔍 DEBUG: JSON start position: " . ($jsonStart !== false ? $jsonStart : 'not found') . "\n";
+
+            if ($jsonStart !== false) {
+                $jsonOutput = substr($output, $jsonStart);
+                echo "🔍 DEBUG: Extracted JSON length: " . strlen($jsonOutput) . "\n";
+                echo "🔍 DEBUG: JSON preview: " . substr($jsonOutput, 0, 200) . "\n";
+
+                $results = json_decode($jsonOutput, true);
+                echo "🔍 DEBUG: JSON decode result: " . ($results !== null ? 'success' : 'failed') . "\n";
+
+                if ($results === null) {
+                    echo "🔍 DEBUG: JSON error: " . json_last_error_msg() . "\n";
+                }
+
+                if ($results) {
+                    Log::info('Successfully scraped detailed data for profiles');
+
+                    // Update profiles in database with detailed data
+                    $updatedProfiles = [];
+                    foreach ($usernames as $username) {
+                        if (isset($results[$username])) {
+                            $profileData = $results[$username];
+                            $this->updateProfileWithDetailedData($username, $profileData);
+                            $updatedProfiles[] = $profileData;
+                            Log::info("Updated profile data for: {$username}");
+                        } else {
+                            Log::warning("No data found for profile: {$username}");
+                        }
+                    }
+
+                    return $updatedProfiles;
+                } else {
+                    Log::warning("No JSON found in profile scraper output");
+                    echo "🔍 DEBUG: No JSON found in output\n";
+                    echo "🔍 DEBUG: Full output preview: " . substr($output, -500) . "\n";
+                }
+            } else {
+                Log::error("Profile scraper failed to execute");
+                echo "🔍 DEBUG: No output from command\n";
+                return [];
+            }
+        } else {
+            Log::error("No output received from profile scraper");
+            return [];
+        }
+    }
+
+    /**
+     * Update profile with detailed scraped data
+     *
+     * @param string $username
+     * @param array<string, mixed> $profileData
+     */
+    private function updateProfileWithDetailedData(string $username, array $profileData) : void
+    {
+        try {
+            Profile::updateOrCreate(
+                ['username' => $username],
+                [
+                    'name'             => isset($profileData['name']) ? $profileData['name'] : null,
+                    'bio'              => isset($profileData['bio']) ? $profileData['bio'] : null,
+                    'likes'            => isset($profileData['likes']) ? $profileData['likes'] : 0,
+                    'followers'        => isset($profileData['followers']) ? $profileData['followers'] : 0,
+                    'posts'            => isset($profileData['posts']) ? $profileData['posts'] : 0,
+                    'verified'         => isset($profileData['verified']) ? $profileData['verified'] : false,
+                    'is_public'        => isset($profileData['is_public']) ? $profileData['is_public'] : true,
+                    'is_private'       => isset($profileData['is_private']) ? $profileData['is_private'] : false,
+                    'page_title'       => isset($profileData['page_title']) ? $profileData['page_title'] : null,
+                    'meta_description' => isset($profileData['meta_description']) ? $profileData['meta_description'] : null,
+                    'scraped_at'       => now(),
+                    'method'           => 'detailed_profile_scraping'
+                ]
+            );
+
+            Log::info("Updated profile data for {$username}: " .
+                      "name='" . (isset($profileData['name']) ? $profileData['name'] : 'N/A') . "', " .
+                      "followers=" . (isset($profileData['followers']) ? $profileData['followers'] : 0) . ", " .
+                      "likes=" . (isset($profileData['likes']) ? $profileData['likes'] : 0));
+
+        } catch (\Exception $e) {
+            Log::error("Failed to update profile data for {$username}: " . $e->getMessage());
         }
     }
 

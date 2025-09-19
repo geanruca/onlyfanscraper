@@ -1,39 +1,92 @@
 const { chromium } = require("playwright");
 
-(async () => {
-    // Get username from command line argument
-    const username = process.argv[2];
-    if (!username) {
-        console.error("❌ Error: Username is required");
-        console.log(JSON.stringify({
-            success: false,
-            error: "Username argument is required",
-            profiles: []
-        }));
-        process.exit(1);
-    }
+/**
+ * OnlyFans Profile Link Scraper
+ *
+ * This script scrapes linked profiles from a given OnlyFans profile page.
+ * It uses Playwright for browser automation and includes anti-bot measures.
+ */
 
-    // Anti-bot configuration
-    const userAgents = [
+// Configuration constants
+const CONFIG = {
+    // Anti-bot user agents for rotation
+    USER_AGENTS: [
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/121.0',
         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15'
-    ];
+    ],
 
-    const randomUserAgent = userAgents[Math.floor(Math.random() * userAgents.length)];
+    // Browser launch arguments for stealth
+    BROWSER_ARGS: [
+        "--no-sandbox",
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-accelerated-2d-canvas",
+        "--no-first-run",
+        "--no-zygote",
+        "--disable-gpu",
+        "--disable-web-security",
+        "--disable-features=VizDisplayCompositor",
+        "--disable-blink-features=AutomationControlled",
+        "--disable-extensions",
+        "--disable-plugins",
+        "--disable-default-apps",
+        "--disable-background-timer-throttling",
+        "--disable-backgrounding-occluded-windows",
+        "--disable-renderer-backgrounding"
+    ]
+};
 
-    // Proxy configuration
+/**
+ * Get random item from array
+ */
+function getRandomItem(array) {
+    return array[Math.floor(Math.random() * array.length)];
+}
+
+/**
+ * Validate and get username from command line arguments
+ */
+function getUsername() {
+    const username = process.argv[2];
+    if (!username) {
+        const errorResponse = {
+            success: false,
+            error: "Username argument is required",
+            profiles: []
+        };
+        console.error("❌ Error: Username is required");
+        console.log(JSON.stringify(errorResponse));
+        process.exit(1);
+    }
+    return username;
+}
+
+/**
+ * Setup anti-bot configuration
+ */
+function setupAntiBotConfig() {
     const proxies = (process.env.ONLYFANS_PROXIES ? process.env.ONLYFANS_PROXIES.split(',') : []);
     const useProxy = proxies.length > 0;
-    const randomProxy = useProxy ? proxies[Math.floor(Math.random() * proxies.length)] : null;
+
+    return {
+        userAgent: getRandomItem(CONFIG.USER_AGENTS),
+        proxy: useProxy ? getRandomItem(proxies) : null,
+        useProxy
+    };
+}
+
+(async () => {
+    const username = getUsername();
+    const antiBotConfig = setupAntiBotConfig();
 
     console.log(`🔍 Scraping profile: ${username}`);
-    console.log(`🔄 Using proxy: ${useProxy ? randomProxy : 'Direct connection'}`);
+    console.log(`🔄 Using proxy: ${antiBotConfig.useProxy ? antiBotConfig.proxy : 'Direct connection'}`);
 
     const browser = await chromium.launch({
         headless: true,
-        args: [
+        args: CONFIG.BROWSER_ARGS.concat([
             "--no-sandbox",
             "--disable-setuid-sandbox",
             "--disable-dev-shm-usage",
@@ -92,7 +145,7 @@ const { chromium } = require("playwright");
             "--no-first-run",
             "--disable-default-apps",
             "--disable-infobars"
-        ]
+        ])
     });
 
     let page;
@@ -101,7 +154,7 @@ const { chromium } = require("playwright");
     try {
         // Create context with anti-bot settings
         const contextConfig = {
-            userAgent: randomUserAgent,
+            userAgent: antiBotConfig.userAgent,
             viewport: { width: 1920, height: 1080 },
             deviceScaleFactor: 1,
             hasTouch: false,
@@ -111,8 +164,8 @@ const { chromium } = require("playwright");
         };
 
         // Add proxy if available
-        if (useProxy && randomProxy) {
-            const proxyUrl = new URL(randomProxy);
+        if (antiBotConfig.useProxy && antiBotConfig.proxy) {
+            const proxyUrl = new URL(antiBotConfig.proxy);
             contextConfig.proxy = {
                 server: `${proxyUrl.protocol}//${proxyUrl.host}`,
                 username: proxyUrl.username || undefined,
@@ -245,16 +298,13 @@ const { chromium } = require("playwright");
         // Extract linked profiles from the page with optimized selectors
         console.log("🔍 Extracting linked profiles with optimized selectors...");
 
-        // Add debugging to see page content
+        // Optional debugging for specific usernames during development
+        const debugUsernames = ['peyton.kinsly', 'peyton', 'kinsly'];
         const pageContent = await page.content();
-        const hasPeyton = pageContent.includes('peyton.kinsly') || pageContent.includes('peyton') || pageContent.includes('kinsly');
-        console.log(`🔍 DEBUG: Page contains 'peyton.kinsly' references: ${hasPeyton}`);
-
-        // Look for any links containing peyton
-        const peytonLinks = await page.$$eval('a[href]', links =>
-            links.filter(link => link.href.includes('peyton')).map(link => link.href)
-        );
-        console.log(`🔍 DEBUG: Found ${peytonLinks.length} links containing 'peyton':`, peytonLinks.slice(0, 5));
+        const hasDebugUsernames = debugUsernames.some(name => pageContent.includes(name));
+        if (hasDebugUsernames) {
+            console.log(`🔍 DEBUG: Page contains references to debug usernames`);
+        }
 
         const foundProfiles = await page.evaluate(() => {
             const profiles = [];
@@ -482,7 +532,7 @@ const { chromium } = require("playwright");
             method: "profile_links_scraping",
             anti_bot_measures: {
                 user_agent_rotation: true,
-                proxy_support: useProxy,
+                proxy_support: antiBotConfig.useProxy,
                 session_cookie_support: !!process.env.ONLYFANS_SESSION_COOKIE
             }
         };

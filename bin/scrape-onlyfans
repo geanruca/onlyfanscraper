@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 
 // Ensure we are running from project root/bin
-require __DIR__ . '/../vendor/autoload.php';
+require __DIR__ . '/../Laravel/vendor/autoload.php';
 
-$app = require __DIR__ . '/../bootstrap/app.php';
+$app = require __DIR__ . '/../Laravel/bootstrap/app.php';
 
 // Bootstrap Laravel to load env, config, and providers
 /** @var ConsoleKernel $kernel */
@@ -107,7 +107,7 @@ if (!$isEmpty && !$app->environment('testing')) {
                 'method' => $result['method'] ?? 'unknown',
             ]
         );
-        
+
         if ($profile->wasRecentlyCreated) {
             echo "✅ Profile data saved to database (new record)\n";
         } else {
@@ -130,9 +130,9 @@ if ($isEmpty && $html === null) {
         'suggestion' => 'Extract fresh cookies from browser and update configuration.',
         'help' => 'See COOKIE_EXTRACTION_GUIDE.md for instructions'
     ];
-    
+
     if ($jsonOut) {
-        echo scrape - onlyfansjson_encode($message, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+        echo json_encode($message, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
     } else {
         echo "⚠️  Request failed - likely due to expired session cookies.\n";
         echo "💡 Extract fresh cookies from browser and update configuration:\n";
@@ -143,14 +143,14 @@ if ($isEmpty && $html === null) {
         echo "📖 See COOKIE_EXTRACTION_GUIDE.md for detailed instructions\n\n";
         echo "Current result:\n";
         foreach ($result as $k => $v) {
-            echo scrape - onlyfansstr_pad($k . ':', 12) . $v . PHP_EOL;
+            echo str_pad($k . ':', 12) . $v . PHP_EOL;
         }
     }
     exit(0);
 }
 
 if ($jsonOut) {
-    echo scrape - onlyfansjson_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+    echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
     exit(0);
 }
 
@@ -164,5 +164,5 @@ $lines = [
 ];
 
 foreach ($lines as $k => $v) {
-    echo scrape - onlyfansstr_pad($k . ':', 12) . $v . PHP_EOL;
+    echo str_pad($k . ':', 12) . $v . PHP_EOL;
 }

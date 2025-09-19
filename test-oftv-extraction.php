@@ -112,10 +112,13 @@ const { chromium } = require("playwright");
         // Comprehensive debugging
         console.log("\n🔍 COMPREHENSIVE DEBUGGING:");
 
-        // 1. Check for peyton references
+        // 1. Optional debugging for specific usernames during development
         const pageContent = await page.content();
-        const hasPeyton = pageContent.includes('peyton.kinsly') || pageContent.includes('peyton') || pageContent.includes('kinsly');
-        console.log("1️⃣ Page contains peyton references:", hasPeyton);
+        const debugUsernames = ['peyton.kinsly', 'peyton', 'kinsly'];
+        const hasDebugUsernames = debugUsernames.some(name => pageContent.includes(name));
+        if (hasDebugUsernames) {
+            console.log("1️⃣ Page contains references to debug usernames");
+        }
 
         // 2. Find all links
         const allLinks = await page.$$eval('a[href]', links => links.map(link => ({

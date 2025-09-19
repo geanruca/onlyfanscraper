@@ -38,30 +38,45 @@ TXT;
     fwrite(STDERR, $usage . PHP_EOL);
 }
 
+// Configuration
+$config = [
+    'targetCount' => 10,
+    'jsonOut' => false,
+    'maxCount' => 100
+];
+
 $args = $argv;
 array_shift($args); // remove script name
 
-$targetCount = 10;
-$jsonOut = false;
-
+// Parse command line arguments
 foreach ($args as $arg) {
-    if ($arg === '-h' || $arg === '--help') {
-        print_usage();
-        exit(0);
-    }
-    if (str_starts_with($arg, '--count=')) {
-        $targetCount = (int) substr($arg, 8);
-        if ($targetCount < 1 || $targetCount > 100) {
-            fwrite(STDERR, "Error: Count must be between 1 and 100\n");
+    switch (true) {
+        case $arg === '-h' || $arg === '--help':
+            print_usage();
+            exit(0);
+
+        case str_starts_with($arg, '--count='):
+            $targetCount = (int) substr($arg, 8);
+            if ($targetCount < 1 || $targetCount > $config['maxCount']) {
+                fwrite(STDERR, "Error: Count must be between 1 and {$config['maxCount']}\n");
+                exit(1);
+            }
+            $config['targetCount'] = $targetCount;
+            break;
+
+        case $arg === '--json':
+            $config['jsonOut'] = true;
+            break;
+
+        default:
+            fwrite(STDERR, "Error: Unknown argument '{$arg}'\n");
+            fwrite(STDERR, "Use --help for usage information\n");
             exit(1);
-        }
-        continue;
-    }
-    if ($arg === '--json') {
-        $jsonOut = true;
-        continue;
     }
 }
+
+$targetCount = $config['targetCount'];
+$jsonOut = $config['jsonOut'];
 
 echo "🚀 Starting OnlyFans profile discovery...\n";
 echo "🎯 Target: {$targetCount} new profiles\n";
@@ -70,10 +85,9 @@ echo "📊 Current database profiles: " . \App\Models\Profile::count() . "\n";
 echo "⏰ Start time: " . date('Y-m-d H:i:s') . "\n\n";
 
 echo "📋 Discovery Strategy:\n";
-echo "  1️⃣ First: Scrape OnlyFans discovery page\n";
-echo "  2️⃣ Second: Use seed profiles as entry points\n";
-echo "  3️⃣ Third: Second-level discovery from found profiles\n";
-echo "  4️⃣ Fourth: Fallback random generation\n\n";
+echo "  1️⃣ First: Use seed profiles as entry points\n";
+echo "  2️⃣ Second: Second-level discovery from found profiles\n";
+echo "  📝 No fake username generation - only real profiles\n\n";
 
 echo "🔄 Initializing discovery service...\n";
 
