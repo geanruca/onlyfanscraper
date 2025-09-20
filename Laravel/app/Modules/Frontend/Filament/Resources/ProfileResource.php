@@ -63,12 +63,10 @@ class ProfileResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('username')
-                    ->searchable()
                     ->sortable()
                     ->url(fn (Profile $record): string => "https://onlyfans.com/{$record->username}")
                     ->openUrlInNewTab(),
                 Tables\Columns\TextColumn::make('name')
-                    ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('likes')
                     ->numeric()
@@ -93,6 +91,7 @@ class ProfileResource extends Resource
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->searchable()
             ->filters([
                 Tables\Filters\TernaryFilter::make('verified'),
                 Tables\Filters\TernaryFilter::make('is_public'),
