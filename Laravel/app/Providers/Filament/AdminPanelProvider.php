@@ -52,7 +52,6 @@ class AdminPanelProvider extends PanelProvider
             ->widgets([
                 \App\Modules\Frontend\Filament\Widgets\OnlyFansInfoWidget::class,
                 \App\Modules\Frontend\Filament\Widgets\OnlyFansStatsOverview::class,
-                \App\Modules\Frontend\Filament\Widgets\BatchProgressWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

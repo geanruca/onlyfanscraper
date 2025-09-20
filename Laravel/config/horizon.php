@@ -15,7 +15,7 @@ return [
     'defaults' => [
         'supervisor-1' => [
             'connection'      => 'database',
-            'queue'           => ['default', 'profile_scraper', 'scout'],
+            'queue'           => ['default'],
             'balance'         => 'auto',
             'maxProcesses'    => 3,
             'balanceMaxShift' => 1,
@@ -39,7 +39,7 @@ return [
         'production' => [
             'supervisor-1' => [
                 'connection'      => env('QUEUE_CONNECTION', 'database'),
-                'queue'           => ['default', 'profile_scraper', 'scout'],
+                'queue'           => ['default'],
                 'balance'         => 'auto',
                 'maxProcesses'    => 10,
                 'balanceMaxShift' => 1,
@@ -49,9 +49,9 @@ return [
 
         'local' => [
             'supervisor-1' => [
-                'connection'      => 'database',
-                'queue'           => ['default', 'profile_scraper', 'scout'],
-                'balance'         => 'auto',
+                'connection'      => env('QUEUE_CONNECTION', 'database'),
+                'queue'           => ['default'],
+                'balance'         => 'simple',
                 'maxProcesses'    => 3,
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,

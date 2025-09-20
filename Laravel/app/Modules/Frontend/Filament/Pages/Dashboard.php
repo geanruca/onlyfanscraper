@@ -2,7 +2,6 @@
 
 namespace App\Modules\Frontend\Filament\Pages;
 
-use App\Modules\Frontend\Filament\Widgets\BatchProgressWidget;
 use App\Modules\Frontend\Filament\Widgets\OnlyFansInfoWidget;
 use App\Modules\Frontend\Filament\Widgets\OnlyFansStatsOverview;
 use Filament\Pages\Dashboard as BaseDashboard;
@@ -34,7 +33,6 @@ class Dashboard extends BaseDashboard
     {
         return [
             OnlyFansStatsOverview::class,
-            BatchProgressWidget::class,
         ];
     }
 }
