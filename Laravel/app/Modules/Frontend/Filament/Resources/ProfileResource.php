@@ -51,15 +51,9 @@ class ProfileResource extends Resource
                     ->default(0),
                 Forms\Components\Toggle::make('verified')
                     ->default(false),
-                Forms\Components\Toggle::make('is_public')
-                    ->default(true),
-                Forms\Components\Toggle::make('is_private')
-                    ->default(false),
                 Forms\Components\TextInput::make('page_title')
                     ->maxLength(255),
                 Forms\Components\TextInput::make('meta_description')
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('method')
                     ->maxLength(255),
             ]);
     }
@@ -70,7 +64,9 @@ class ProfileResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('username')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->url(fn (Profile $record): string => "https://onlyfans.com/{$record->username}")
+                    ->openUrlInNewTab(),
                 Tables\Columns\TextColumn::make('name')
                     ->searchable()
                     ->sortable(),
@@ -85,15 +81,9 @@ class ProfileResource extends Resource
                     ->sortable(),
                 Tables\Columns\IconColumn::make('verified')
                     ->boolean(),
-                Tables\Columns\IconColumn::make('is_public')
-                    ->boolean(),
-                Tables\Columns\IconColumn::make('is_private')
-                    ->boolean(),
                 Tables\Columns\TextColumn::make('scraped_at')
                     ->dateTime()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('method')
-                    ->searchable(),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -229,7 +219,6 @@ class ProfileResource extends Resource
     {
         return [
             'index'  => Pages\ListProfiles::route('/'),
-            'create' => Pages\CreateProfile::route('/create'),
             'view'   => Pages\ViewProfile::route('/{record}'),
             'edit'   => Pages\EditProfile::route('/{record}/edit'),
         ];
