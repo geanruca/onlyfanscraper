@@ -3,7 +3,6 @@
 namespace App\Modules\Frontend\Filament\Resources;
 
 use App\Jobs\DiscoverNewProfilesJob;
-use App\Jobs\TestDiscoverNewProfilesJob;
 use App\Jobs\ScrapeProfilesJob;
 use App\Models\Profile;
 use App\Modules\Frontend\Filament\Resources\ProfileResource\Pages;
